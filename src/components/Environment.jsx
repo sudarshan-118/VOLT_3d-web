@@ -7,7 +7,7 @@ import {
   MeshReflectorMaterial,
 } from '@react-three/drei';
 import * as THREE from 'three';
-import { bandEnvelope, scrollState, smoothstep } from '../state/scrollState';
+import { scrollState } from '../state/scrollState';
 
 const MAX_PARTICLES = 420;
 const MOBILE_PARTICLES = 170;
@@ -24,7 +24,7 @@ function ParticleController() {
     const phases = new Float32Array(MAX_PARTICLES);
 
     for (let i = 0; i < MAX_PARTICLES; i++) {
-      const radius = 2.4 + Math.pow(Math.random(), 0.72) * 13.5;
+      const radius = 2.1 + Math.pow(Math.random(), 0.72) * 13.5;
       const angle = Math.random() * Math.PI * 2;
       const y = 0.14 + Math.pow(Math.random(), 1.15) * 5.2;
 
@@ -50,6 +50,7 @@ function ParticleController() {
       uStreak: { value: 0 },
       uActivity: { value: 0 },
       uWarmMix: { value: 0 },
+      uMorphPull: { value: 0 },
     };
 
     return { geometry: geo, uniforms: uni };
@@ -60,44 +61,38 @@ function ParticleController() {
     if (!materialRef.current) return;
 
     const dt = Math.min(delta, 0.05);
-    const p = scrollState.progress;
     const u = materialRef.current.uniforms;
 
     u.uTime.value += dt;
 
-    // Phase 2 bands (0 .. 0.25)
-    const designLift = bandEnvelope(p, 0.03, 0.048, 0.068, 0.088) * 0.25;
-    const perfFlow = bandEnvelope(p, 0.075, 0.098, 0.118, 0.14);
-    const powerEnergy = bandEnvelope(p, 0.125, 0.148, 0.172, 0.195);
-    const phase2Streak = bandEnvelope(p, 0.175, 0.198, 0.218, 0.24);
-
-    // Phase 3 Night Drive bands (0.29 .. 1.00)
     const cityRev = scrollState.cityReveal;
-    const underbodyEnergy = bandEnvelope(p, 0.785, 0.808, 0.842, 0.865);
-    const fullSpeedStreak = bandEnvelope(p, 0.935, 0.955, 0.978, 0.996);
-    const horizonCalm = 1.0 - smoothstep(0.978, 1.0, p) * 0.65;
+    const finaleCalm = 1.0 - scrollState.finaleSilence * 0.88;
+    const aeroStreak = scrollState.aeroActive * 0.45;
+    const speedNorm = THREE.MathUtils.clamp((Math.abs(scrollState.driveSpeed) - 12) / 32, 0, 1);
 
-    const driveStreak =
-      Math.max(
-        phase2Streak,
-        THREE.MathUtils.clamp((Math.abs(scrollState.driveSpeed) - 12) / 34, 0, 1) * 0.7 +
-          fullSpeedStreak * 0.45
-      ) * horizonCalm;
-
-    const energyMix = Math.max(powerEnergy, underbodyEnergy);
+    const targetStreak = Math.max(aeroStreak, speedNorm * 0.92) * finaleCalm;
     const targetActivity =
-      (0.15 + designLift + perfFlow * 0.65 + cityRev * 0.45 + fullSpeedStreak * 0.8) *
-      horizonCalm;
+      (0.14 +
+        scrollState.brandToCarMorph * 0.45 +
+        scrollState.aeroActive * 0.5 +
+        cityRev * 0.45 +
+        speedNorm * 0.75) *
+      finaleCalm;
 
-    // Sync particle flow directly to driveDistance during Night Drive!
-    const phase2Flow = perfFlow * 2.6 + phase2Streak * 8.5;
-    flowPhaseRef.current += dt * phase2Flow;
+    const studioFlow = scrollState.aeroActive * 4.5 + scrollState.perfWheelSpin * 1.4;
+    flowPhaseRef.current += dt * studioFlow;
 
     u.uFlowOffset.value = flowPhaseRef.current + scrollState.driveDistance * 0.95;
-    u.uEnergyMix.value = THREE.MathUtils.damp(u.uEnergyMix.value, energyMix, 5.0, dt);
-    u.uStreak.value = THREE.MathUtils.damp(u.uStreak.value, driveStreak, 5.0, dt);
+    u.uEnergyMix.value = THREE.MathUtils.damp(u.uEnergyMix.value, scrollState.energyReveal, 5.0, dt);
+    u.uStreak.value = THREE.MathUtils.damp(u.uStreak.value, targetStreak, 5.0, dt);
     u.uActivity.value = THREE.MathUtils.damp(u.uActivity.value, targetActivity, 4.5, dt);
-    u.uWarmMix.value = THREE.MathUtils.damp(u.uWarmMix.value, cityRev * 0.32, 4.0, dt);
+    u.uWarmMix.value = THREE.MathUtils.damp(u.uWarmMix.value, cityRev * 0.34, 4.0, dt);
+    u.uMorphPull.value = THREE.MathUtils.damp(
+      u.uMorphPull.value,
+      scrollState.brandToCarMorph,
+      5.0,
+      dt
+    );
   });
 
   return (
@@ -115,6 +110,7 @@ function ParticleController() {
           uniform float uEnergyMix;
           uniform float uStreak;
           uniform float uActivity;
+          uniform float uMorphPull;
 
           attribute float aScale;
           attribute float aPhase;
@@ -130,6 +126,10 @@ function ParticleController() {
             pos.y += sin(uTime * (0.24 + uActivity * 0.2) + aPhase) * (0.16 + uEnergyMix * 0.22);
             pos.x += cos(uTime * 0.15 + aPhase * 1.3) * 0.14;
 
+            // Gentle inward convergence toward chassis silhouette during Act 00 Letter -> Car morph
+            pos.xz *= (1.0 - uMorphPull * 0.48);
+            pos.y = mix(pos.y, 0.55 + sin(aPhase) * 0.42, uMorphPull * 0.45);
+
             float zSpan = 26.0;
             pos.z = mod(pos.z - uFlowOffset + 13.0, zSpan) - 13.0;
 
@@ -141,16 +141,16 @@ function ParticleController() {
             vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
             float dist = max(-mvPosition.z, 1.0);
 
-            float radialFade = smoothstep(14.5, 4.2, length(pos.xz));
+            float radialFade = smoothstep(14.5, 3.6, length(pos.xz));
             float heightFade = smoothstep(0.05, 0.5, pos.y) * smoothstep(5.8, 2.8, pos.y);
             float twinkle = 0.58 + 0.42 * sin(uTime * (0.65 + uEnergyMix * 1.4) + aPhase * 2.1);
 
-            vAlpha = radialFade * heightFade * twinkle * (0.65 + uEnergyMix * 0.24 + uStreak * 0.25);
+            vAlpha = radialFade * heightFade * twinkle * (0.55 + uMorphPull * 0.4 + uEnergyMix * 0.24 + uStreak * 0.25) * uActivity * 2.2;
             vEnergy = uEnergyMix;
             vStreak = uStreak;
             vSeed = fract(aPhase * 1.37);
 
-            float streakSize = mix(1.0, 3.6, uStreak);
+            float streakSize = mix(1.0, 3.5, uStreak);
             gl_PointSize = aScale * 34.0 * streakSize * uPixelRatio * (1.0 / dist);
             gl_Position = projectionMatrix * mvPosition;
           }
@@ -178,7 +178,7 @@ function ParticleController() {
             vec3 energyColor = mix(vec3(0.18, 0.72, 1.0), vec3(0.75, 0.94, 1.0), strength);
             vec3 color = mix(baseColor, energyColor, vEnergy);
 
-            gl_FragColor = vec4(color, strength * vAlpha);
+            gl_FragColor = vec4(color, strength * clamp(vAlpha, 0.0, 0.95));
           }
         `}
       />
@@ -187,94 +187,169 @@ function ParticleController() {
 }
 
 export default function Environment() {
+  const { scene } = useThree();
+  const bgRef = useRef();
   const fogRef = useRef();
   const floorMatRef = useRef();
+  const skyDomeMatRef = useRef();
+  const skyMeshRef = useRef();
 
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+  const studioBg = useMemo(() => new THREE.Color('#050810'), []);
+  const nightBg = useMemo(() => new THREE.Color('#0a1220'), []);
+  const finaleBg = useMemo(() => new THREE.Color('#030407'), []);
+  const studioFog = useMemo(() => new THREE.Color('#050810'), []);
+  const nightFog = useMemo(() => new THREE.Color('#0f192b'), []);
+  const workBg = useMemo(() => new THREE.Color(), []);
+  const workFog = useMemo(() => new THREE.Color(), []);
+
+  useFrame(() => {
     const rev = scrollState.cityReveal;
+    const blackout = scrollState.cityBlackout;
+    const silence = scrollState.finaleSilence;
 
-    // Expand fog distance cleanly when Manhattan city opens up
+    if (bgRef.current) {
+      workBg.lerpColors(studioBg, nightBg, rev);
+      workBg.lerp(finaleBg, Math.max(blackout * 0.9, silence));
+      bgRef.current.copy(workBg);
+    }
+
     if (fogRef.current) {
-      fogRef.current.near = THREE.MathUtils.damp(
-        fogRef.current.near,
-        THREE.MathUtils.lerp(8.5, 20.0, rev),
-        4.5,
-        dt
-      );
-      fogRef.current.far = THREE.MathUtils.damp(
-        fogRef.current.far,
-        THREE.MathUtils.lerp(23.0, 118.0, rev),
-        4.5,
-        dt
-      );
+      workFog.lerpColors(studioFog, nightFog, rev);
+      workFog.lerp(finaleBg, Math.max(blackout * 0.9, silence));
+      fogRef.current.color.copy(workFog);
+      fogRef.current.near = THREE.MathUtils.lerp(9.5, 22.0, rev) * (1 - silence * 0.55);
+      fogRef.current.far = THREE.MathUtils.lerp(26.0, 132.0, rev) * (1 - silence * 0.65);
+    }
+
+    // Progressive Act 00 -> Act 01 silhouette unveil via global IBL attenuation (works for procedural & GLB)
+    if ('environmentIntensity' in scene) {
+      const blackDim = 1 - blackout * 0.92;
+      const finDim = 1 - silence * 0.92;
+      scene.environmentIntensity = scrollState.vehicleEnvIntensity * blackDim * finDim;
+    }
+
+    if (skyMeshRef.current) {
+      skyMeshRef.current.visible = rev > 0.002 && silence < 0.98;
+    }
+    if (skyDomeMatRef.current) {
+      skyDomeMatRef.current.uniforms.uReveal.value = rev * (1 - silence);
     }
 
     if (floorMatRef.current) {
-      floorMatRef.current.roughness = THREE.MathUtils.lerp(0.86, 0.62, rev);
+      floorMatRef.current.roughness = THREE.MathUtils.lerp(0.91, 0.58, rev);
+      floorMatRef.current.color
+        .set('#0a0f18')
+        .multiplyScalar(1 - silence * 0.85);
     }
   });
 
   return (
     <>
-      <color attach="background" args={['#030407']} />
-      <fog ref={fogRef} attach="fog" args={['#030407', 8.5, 23]} />
+      <color ref={bgRef} attach="background" args={['#050810']} />
+      <fog ref={fogRef} attach="fog" args={['#050810', 9.5, 26]} />
+
+      {/* Deep navy-black atmospheric night sky dome for Manhattan skyline separation */}
+      <mesh ref={skyMeshRef} visible={false} scale={[220, 220, 220]} frustumCulled={false}>
+        <sphereGeometry args={[1, 32, 20]} />
+        <shaderMaterial
+          ref={skyDomeMatRef}
+          side={THREE.BackSide}
+          depthWrite={false}
+          transparent
+          uniforms={{ uReveal: { value: 0 } }}
+          vertexShader={`
+            varying vec3 vDir;
+            void main() {
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `}
+          fragmentShader={`
+            uniform float uReveal;
+            varying vec3 vDir;
+            void main() {
+              float h = clamp(vDir.y, 0.0, 1.0);
+              vec3 horizon = vec3(0.075, 0.118, 0.195);
+              vec3 midSky = vec3(0.032, 0.052, 0.095);
+              vec3 zenith = vec3(0.012, 0.02, 0.042);
+              vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.28, h));
+              col = mix(col, zenith, smoothstep(0.28, 0.85, h));
+              gl_FragColor = vec4(col, uReveal);
+            }
+          `}
+        />
+      </mesh>
 
       <DreiEnvironment resolution={256} frames={1}>
-        <color attach="background" args={['#020305']} />
+        <color attach="background" args={['#060a12']} />
 
         <Lightformer
           form="rect"
-          intensity={2.4}
-          color="#f4f8ff"
-          scale={[0.85, 15, 1]}
+          intensity={2.6}
+          color="#f6f8fc"
+          scale={[0.95, 15, 1]}
           position={[0, 5.8, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#cbe2ff"
-          scale={[0.25, 13, 1]}
+          intensity={2.8}
+          color="#d4e5ff"
+          scale={[0.3, 13, 1]}
           position={[1.7, 5.0, 0.2]}
           rotation={[Math.PI / 2, 0, -0.14]}
         />
         <Lightformer
           form="rect"
-          intensity={2.1}
-          color="#dcebff"
-          scale={[14, 0.16, 1]}
+          intensity={1.35}
+          color="#5c7396"
+          scale={[18, 3.8, 1]}
+          position={[9.5, 2.0, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.0}
+          color="#4d6385"
+          scale={[18, 3.8, 1]}
+          position={[-9.5, 2.0, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          color="#e2eeff"
+          scale={[14, 0.18, 1]}
           position={[6.4, 0.92, 0]}
           rotation={[0, -Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={1.3}
-          color="#7eaee6"
-          scale={[13, 0.16, 1]}
+          intensity={1.4}
+          color="#89b6eb"
+          scale={[13, 0.18, 1]}
           position={[-6.4, 1.05, 0]}
           rotation={[0, Math.PI / 2, 0]}
         />
-        {/* Subtle warm Manhattan skyscraper window reflection strips */}
         <Lightformer
           form="rect"
-          intensity={0.75}
+          intensity={0.95}
           color="#ffc57d"
-          scale={[16, 0.55, 1]}
+          scale={[16, 0.65, 1]}
           position={[7.2, 2.8, 0]}
           rotation={[0, -Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={0.55}
+          intensity={0.7}
           color="#ffcf91"
-          scale={[16, 0.55, 1]}
+          scale={[16, 0.65, 1]}
           position={[-7.2, 2.8, 0]}
           rotation={[0, Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={2.1}
+          intensity={2.2}
           color="#edf4ff"
           scale={[7, 0.45, 1]}
           position={[0, 0.92, 6.8]}
@@ -282,8 +357,8 @@ export default function Environment() {
         />
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#6db7ff"
+          intensity={2.7}
+          color="#72bdff"
           scale={[7, 0.45, 1]}
           position={[0, 1.35, -6.8]}
           rotation={[0, 0, 0]}
@@ -292,26 +367,26 @@ export default function Environment() {
 
       {/* Reflective dark studio & wet Manhattan asphalt base plane */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <circleGeometry args={[120, 72]} />
+        <circleGeometry args={[260, 72]} />
         <MeshReflectorMaterial
           ref={floorMatRef}
           blur={[340, 110]}
           resolution={512}
           mixBlur={1}
-          mixStrength={24}
-          roughness={0.86}
+          mixStrength={26}
+          roughness={0.91}
           depthScale={1.05}
           minDepthThreshold={0.4}
           maxDepthThreshold={1.35}
-          color="#05070b"
-          metalness={0.62}
-          mirror={0.48}
+          color="#0a0f18"
+          metalness={0.58}
+          mirror={0.14}
         />
       </mesh>
 
       <ContactShadows
         position={[0, 0.002, 0]}
-        opacity={0.8}
+        opacity={0.75}
         scale={11.5}
         blur={2.2}
         far={2.5}

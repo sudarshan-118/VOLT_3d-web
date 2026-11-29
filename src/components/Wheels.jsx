@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { bandEnvelope, scrollState } from '../state/scrollState';
+import { scrollState, smoothstep } from '../state/scrollState';
 
 const TIRE_RADIUS = 0.365;
 const RIM_RADIUS = 0.268;
@@ -131,7 +131,6 @@ function createCaliperGeometry() {
 export default function Wheels() {
   const spinRefs = useRef([]);
   const blurMatRefs = useRef([]);
-  const phase2RollRef = useRef(0);
 
   const blurUniforms = useMemo(
     () => ({
@@ -151,35 +150,35 @@ export default function Wheels() {
     const caliper = createCaliperGeometry();
 
     const tireMat = new THREE.MeshStandardMaterial({
-      color: '#101216',
-      roughness: 0.82,
-      metalness: 0.04,
+      color: '#191c22',
+      roughness: 0.84,
+      metalness: 0.06,
     });
 
     const alloyMat = new THREE.MeshPhysicalMaterial({
-      color: '#98a2b3',
-      metalness: 0.94,
-      roughness: 0.18,
-      clearcoat: 0.7,
-      clearcoatRoughness: 0.12,
+      color: '#a7b3c4',
+      metalness: 0.92,
+      roughness: 0.2,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.1,
     });
 
     const darkInsertMat = new THREE.MeshPhysicalMaterial({
-      color: '#171b22',
-      metalness: 0.78,
-      roughness: 0.32,
-      clearcoat: 0.5,
+      color: '#252d3a',
+      metalness: 0.82,
+      roughness: 0.3,
+      clearcoat: 0.55,
     });
 
     const rotorMat = new THREE.MeshStandardMaterial({
-      color: '#6b7280',
+      color: '#838d9c',
       metalness: 0.88,
-      roughness: 0.34,
+      roughness: 0.3,
     });
 
     const caliperMat = new THREE.MeshPhysicalMaterial({
-      color: '#b8965a',
-      metalness: 0.82,
+      color: '#c8a56a',
+      metalness: 0.84,
       roughness: 0.24,
       clearcoat: 0.8,
     });
@@ -220,16 +219,7 @@ export default function Wheels() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const p = scrollState.progress;
-
-    // Phase 2 subtle roll in Performance & Motion
-    const perfFactor = bandEnvelope(p, 0.075, 0.095, 0.118, 0.138);
-    const motionFactor = bandEnvelope(p, 0.175, 0.195, 0.215, 0.235);
-    phase2RollRef.current += dt * (perfFactor * 1.4 + motionFactor * 7.5);
-
-    // Phase 3 Night Drive: exact physical rolling angle matching road speed (distance / R)
-    const driveAngle = scrollState.driveDistance / TIRE_RADIUS;
-    const totalAngle = p * 12.0 + phase2RollRef.current + driveAngle;
+    const totalAngle = scrollState.wheelSpinAngle;
 
     spinRefs.current.forEach((group, idx) => {
       if (!group) return;
@@ -237,10 +227,16 @@ export default function Wheels() {
       group.rotation.x = isRight ? -totalAngle : totalAngle;
     });
 
-    // Subtle radial wheel motion blur disc at high speed & Feature 03 Wheels close-up
+    // Radial turbine blur activates smoothly during Section 03 Performance surge & high Manhattan speed
+    const perfBlur = scrollState.perfWheelSpin * smoothstep(0.398, 0.430, scrollState.progress) * 0.72;
     const speedBlur = THREE.MathUtils.clamp((Math.abs(scrollState.driveSpeed) - 10) / 36, 0, 1);
     blurUniforms.uTime.value = clock.getElapsedTime();
-    blurUniforms.uBlur.value = THREE.MathUtils.damp(blurUniforms.uBlur.value, speedBlur, 5.0, dt);
+    blurUniforms.uBlur.value = THREE.MathUtils.damp(
+      blurUniforms.uBlur.value,
+      Math.max(perfBlur, speedBlur) * (1 - scrollState.finaleSilence * 0.8),
+      5.0,
+      dt
+    );
     blurMatRefs.current.forEach((m) => {
       if (m) m.visible = blurUniforms.uBlur.value > 0.02;
     });

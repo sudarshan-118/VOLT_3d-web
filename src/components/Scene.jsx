@@ -5,6 +5,8 @@ import Environment from './Environment';
 import Lights from './Lights';
 import Vehicle from './Vehicle';
 import CityWorld from './CityWorld';
+import BrandTransform from './BrandTransform';
+import CalloutAnchors from './CalloutAnchors';
 import CameraController from './CameraController';
 import { stepScrollDamping } from '../state/scrollState';
 
@@ -22,10 +24,10 @@ export default function Scene() {
         shadows
         dpr={[1, 2]}
         camera={{
-          position: [4.65, 1.44, 5.32],
+          position: [0.0, 1.35, 7.4],
           fov: 34,
           near: 0.1,
-          far: 160,
+          far: 165,
         }}
         gl={{
           antialias: true,
@@ -38,9 +40,11 @@ export default function Scene() {
           <ScrollDampingDriver />
           <Environment />
           <Lights />
+          <BrandTransform />
           <CityWorld />
           <Vehicle />
           <CameraController />
+          <CalloutAnchors />
         </Suspense>
       </Canvas>
     </div>

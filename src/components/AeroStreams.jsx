@@ -1,11 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { bandEnvelope, scrollState } from '../state/scrollState';
+import { scrollState } from '../state/scrollState';
 
 /**
  * Procedural laminar aerodynamic airflow ribbons curving around VOLT's nose,
- * fenders, glass canopy, and side flanks during Feature 02 (AERODYNAMICS).
+ * fenders, glass canopy, and side flanks during Aerodynamics showcase and Night Drive.
  */
 export default function AeroStreams() {
   const groupRef = useRef();
@@ -70,8 +70,7 @@ export default function AeroStreams() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const p = scrollState.progress;
-    const target = bandEnvelope(p, 0.405, 0.428, 0.468, 0.492);
+    const target = scrollState.aeroActive;
     revealRef.current = THREE.MathUtils.damp(revealRef.current, target, 5.5, dt);
 
     const r = revealRef.current;
@@ -81,7 +80,7 @@ export default function AeroStreams() {
     if (visible && matRef.current) {
       matRef.current.uniforms.uTime.value = clock.getElapsedTime();
       matRef.current.uniforms.uReveal.value = r;
-      matRef.current.uniforms.uSpeed.value = 1.0 + Math.abs(scrollState.driveSpeed) * 0.08;
+      matRef.current.uniforms.uSpeed.value = 1.05 + Math.abs(scrollState.driveSpeed) * 0.08;
     }
   });
 
@@ -109,7 +108,6 @@ export default function AeroStreams() {
               varying vec2 vUv;
 
               void main() {
-                // Streams flow front (+Z, uv.x=0) -> rear (-Z, uv.x=1)
                 float flow = fract(vUv.x * 2.5 - uTime * (1.15 * uSpeed));
                 float pulse = smoothstep(0.0, 0.25, flow) * smoothstep(0.85, 0.25, flow);
                 float ends = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.85, vUv.x);

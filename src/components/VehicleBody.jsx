@@ -570,83 +570,93 @@ export default function VehicleBody() {
   }, []);
 
   const materials = useMemo(() => {
+    // Rich deep gunmetal / graphite metallic automotive finish (avoids pure black crush)
     const paint = new THREE.MeshPhysicalMaterial({
-      color: '#1b222e',
-      metalness: 0.88,
-      roughness: 0.2,
+      color: '#384454',
+      metalness: 0.84,
+      roughness: 0.24,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.055,
+      clearcoatRoughness: 0.06,
       reflectivity: 1.0,
-      envMapIntensity: 1.35,
+      envMapIntensity: 1.55,
     });
 
+    // Smoked dark slate glass with clear reflections & subtle cabin visibility
     const glass = new THREE.MeshPhysicalMaterial({
-      color: '#06090e',
-      metalness: 0.12,
-      roughness: 0.085,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.12,
-      transmission: 0.18,
+      color: '#111a28',
+      metalness: 0.14,
+      roughness: 0.065,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.08,
+      transmission: 0.25,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.84,
       ior: 1.5,
-      reflectivity: 0.78,
-      envMapIntensity: 0.82,
+      reflectivity: 0.86,
+      envMapIntensity: 1.08,
     });
 
+    // Graphite forged carbon aero trim (splitter, skirts, diffuser, arch lips)
     const carbon = new THREE.MeshPhysicalMaterial({
-      color: '#0b0d12',
-      metalness: 0.48,
+      color: '#1b222c',
+      metalness: 0.56,
       roughness: 0.34,
       clearcoat: 0.65,
       clearcoatRoughness: 0.18,
     });
 
+    // Dark matte charcoal wheel-well liner
     const matteBlack = new THREE.MeshStandardMaterial({
-      color: '#050608',
-      roughness: 0.92,
-      metalness: 0.05,
+      color: '#0a0d12',
+      roughness: 0.9,
+      metalness: 0.06,
       side: THREE.DoubleSide,
     });
 
     const chromeReflector = new THREE.MeshStandardMaterial({
-      color: '#aeb8c6',
+      color: '#b8c3d4',
       metalness: 0.96,
       roughness: 0.12,
     });
 
+    // Dark charcoal cabin seats & cockpit trim (discoverable through glass)
     const interiorSeat = new THREE.MeshStandardMaterial({
-      color: '#090c11',
-      roughness: 0.86,
-      metalness: 0.06,
+      color: '#1d2430',
+      roughness: 0.82,
+      metalness: 0.08,
     });
 
     const interiorDash = new THREE.MeshStandardMaterial({
-      color: '#141922',
-      roughness: 0.65,
-      metalness: 0.25,
+      color: '#252e3d',
+      roughness: 0.62,
+      metalness: 0.28,
     });
 
+    // Warm-neutral white headlights with controlled emission
     const headlight = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      emissive: '#dbeeff',
-      emissiveIntensity: 3.4,
+      emissive: '#f5efe6',
+      emissiveIntensity: 0,
       roughness: 0.1,
       toneMapped: false,
     });
 
-    const matrixCell = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      emissive: '#e8f4ff',
-      emissiveIntensity: 2.2,
-      roughness: 0.08,
-      toneMapped: false,
-    });
+    // Sequential 4-cell Matrix LED materials for progressive optical ignition
+    const matrixCells = [0, 1, 2, 3].map(
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: '#ffffff',
+          emissive: '#faf4eb',
+          emissiveIntensity: 0,
+          roughness: 0.08,
+          toneMapped: false,
+        })
+    );
 
     const accentLight = new THREE.MeshStandardMaterial({
       color: '#9ad4ff',
       emissive: '#4cb5ff',
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 0,
       roughness: 0.1,
       toneMapped: false,
     });
@@ -654,10 +664,22 @@ export default function VehicleBody() {
     const taillight = new THREE.MeshStandardMaterial({
       color: '#ff334b',
       emissive: '#ff1532',
-      emissiveIntensity: 2.9,
+      emissiveIntensity: 0,
       roughness: 0.12,
       toneMapped: false,
     });
+
+    // 7 center-outward ruby OLED segment rings (14 fins) for animated signature wake
+    const tailRings = [0, 1, 2, 3, 4, 5, 6].map(
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: '#ff334b',
+          emissive: '#ff1532',
+          emissiveIntensity: 0,
+          roughness: 0.12,
+          toneMapped: false,
+        })
+    );
 
     return {
       paint,
@@ -668,59 +690,96 @@ export default function VehicleBody() {
       interiorSeat,
       interiorDash,
       headlight,
-      matrixCell,
+      matrixCells,
       accentLight,
       taillight,
+      tailRings,
     };
   }, []);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const p = scrollState.progress;
+    const finaleDim = 1 - scrollState.finaleSilence;
 
-    // Night transition & Feature 01 Headlights activation
-    const nightHeadlight = smoothstep(0.275, 0.31, p);
-    const headFeatureBoost = bandEnvelope(p, 0.325, 0.352, 0.382, 0.408);
-    const cabinFeature = bandEnvelope(p, 0.562, 0.59, 0.618, 0.645);
-    const tailFeatureBoost = bandEnvelope(p, 0.715, 0.742, 0.77, 0.795);
+    const headFeatureBoost = Math.max(
+      bandEnvelope(p, 0.450, 0.486, 0.496, 0.506),
+      bandEnvelope(p, 0.752, 0.768, 0.780, 0.790) * 0.65
+    );
+    const cabinFeature = scrollState.cabinReveal;
+    const tailFeatureBoost = Math.max(
+      bandEnvelope(p, 0.634, 0.672, 0.680, 0.690),
+      bandEnvelope(p, 0.850, 0.862, 0.870, 0.880) * 0.65
+    );
+    const nightHead = scrollState.cityReveal;
 
-    const targetDrl = 3.4 + nightHeadlight * 1.1 + headFeatureBoost * 2.2;
+    const targetDrl =
+      (scrollState.headlightIgnition * 3.5 + nightHead * 1.1 + headFeatureBoost * 2.2) * finaleDim;
     materials.headlight.emissiveIntensity = THREE.MathUtils.damp(
       materials.headlight.emissiveIntensity,
       targetDrl,
       6.0,
       dt
     );
-    materials.matrixCell.emissiveIntensity = THREE.MathUtils.damp(
-      materials.matrixCell.emissiveIntensity,
-      1.2 + nightHeadlight * 2.6 + headFeatureBoost * 3.8,
+
+    materials.accentLight.emissiveIntensity = THREE.MathUtils.damp(
+      materials.accentLight.emissiveIntensity,
+      Math.max(scrollState.headlightIgnition * 1.8, cabinFeature * 2.2) * finaleDim,
       6.0,
       dt
     );
 
-    const targetTail = 2.9 + nightHeadlight * 0.8 + tailFeatureBoost * 3.6;
+    // Individual Matrix LED projector sequence (cells 0 -> 3)
+    const mProg = scrollState.matrixProgress;
+    const matrixPeak = (1.6 + nightHead * 2.4 + headFeatureBoost * 3.8) * finaleDim;
+    materials.matrixCells.forEach((mat, idx) => {
+      const cellReveal = smoothstep(idx * 0.21, idx * 0.21 + 0.26, mProg);
+      mat.emissiveIntensity = THREE.MathUtils.damp(
+        mat.emissiveIntensity,
+        matrixPeak * cellReveal,
+        7.0,
+        dt
+      );
+    });
+
+    // Full-width ruby tailbar + 7 center-outward OLED fin segments
+    const targetTail =
+      (scrollState.taillightIgnition * 2.9 + nightHead * 0.8 + tailFeatureBoost * 3.4) * finaleDim;
     materials.taillight.emissiveIntensity = THREE.MathUtils.damp(
       materials.taillight.emissiveIntensity,
-      targetTail,
+      targetTail * smoothstep(0.45, 0.95, scrollState.tailSegmentProgress),
       6.0,
       dt
     );
 
+    const tProg = scrollState.tailSegmentProgress;
+    const finPeak = (2.8 + nightHead * 0.8 + tailFeatureBoost * 4.2) * finaleDim;
+    materials.tailRings.forEach((mat, rIdx) => {
+      const finReveal = smoothstep(rIdx * 0.11, rIdx * 0.11 + 0.22, tProg);
+      mat.emissiveIntensity = THREE.MathUtils.damp(
+        mat.emissiveIntensity,
+        finPeak * finReveal,
+        8.0,
+        dt
+      );
+    });
+
+    const beamSectionSeq = headFeatureBoost * smoothstep(0.468, 0.492, p);
+    const beamDrive = Math.max(nightHead, beamSectionSeq * 0.8) * finaleDim;
+
     if (beamLightRef.current) {
-      const beamStrength = nightHeadlight * 48 + headFeatureBoost * 42;
       beamLightRef.current.intensity = THREE.MathUtils.damp(
         beamLightRef.current.intensity,
-        beamStrength,
+        beamDrive * 52 + headFeatureBoost * 34 * finaleDim,
         5.5,
         dt
       );
     }
 
     if (beamConeMatRef.current) {
-      const coneOpacity = nightHeadlight * 0.065 + headFeatureBoost * 0.085;
       beamConeMatRef.current.uniforms.uOpacity.value = THREE.MathUtils.damp(
         beamConeMatRef.current.uniforms.uOpacity.value,
-        coneOpacity,
+        (beamDrive * 0.068 + beamSectionSeq * 0.055) * finaleDim,
         5.5,
         dt
       );
@@ -729,7 +788,7 @@ export default function VehicleBody() {
     if (cabinLightRef.current) {
       cabinLightRef.current.intensity = THREE.MathUtils.damp(
         cabinLightRef.current.intensity,
-        0.15 + cabinFeature * 2.4,
+        (0.42 * scrollState.vehicleEnvIntensity + cabinFeature * 2.8) * finaleDim,
         5.5,
         dt
       );
@@ -738,7 +797,7 @@ export default function VehicleBody() {
     if (rearLightRef.current) {
       rearLightRef.current.intensity = THREE.MathUtils.damp(
         rearLightRef.current.intensity,
-        0.4 + nightHeadlight * 2.2 + tailFeatureBoost * 4.8,
+        (0.45 * scrollState.taillightIgnition + nightHead * 2.2 + tailFeatureBoost * 5.0) * finaleDim,
         5.5,
         dt
       );
@@ -895,12 +954,12 @@ export default function VehicleBody() {
         </group>
       ))}
 
-      {/* Flush aero door seam accent lines */}
+      {/* Flush brushed-gunmetal door handle accent */}
       {[1, -1].map((side) => (
         <mesh
           key={`handle-${side}`}
           position={[side * 0.905, 0.745, 0.08]}
-          material={materials.carbon}
+          material={materials.chromeReflector}
         >
           <boxGeometry args={[0.008, 0.014, 0.16]} />
         </mesh>
@@ -926,7 +985,7 @@ export default function VehicleBody() {
                 <mesh material={materials.chromeReflector}>
                   <boxGeometry args={[0.032, 0.018, 0.024]} />
                 </mesh>
-                <mesh position={[0, 0, 0.012]} material={materials.matrixCell}>
+                <mesh position={[0, 0, 0.012]} material={materials.matrixCells[idx]}>
                   <boxGeometry args={[0.022, 0.011, 0.008]} />
                 </mesh>
               </group>
@@ -958,7 +1017,7 @@ export default function VehicleBody() {
         intensity={0}
         distance={38}
         decay={1.35}
-        color="#eef6ff"
+        color="#f6f1e9"
       />
 
       {/* Feathered ground-projected headlight beam wash on wet asphalt (no hard cone edge) */}
@@ -987,7 +1046,7 @@ export default function VehicleBody() {
               float xL = exp(-pow((vUv.x - 0.38) / spread, 2.0) * 3.2);
               float xR = exp(-pow((vUv.x - 0.62) / spread, 2.0) * 3.2);
               float beam = (xL + xR) * fwd;
-              gl_FragColor = vec4(0.84, 0.93, 1.0, beam * uOpacity * 3.2);
+              gl_FragColor = vec4(0.95, 0.92, 0.88, beam * uOpacity * 3.2);
             }
           `}
         />
@@ -999,11 +1058,12 @@ export default function VehicleBody() {
 
       {rearFinOffsets.map((xPos, i) => {
         const curveZ = -2.475 + Math.pow(Math.abs(xPos) / 0.74, 2) * 0.085;
+        const ringIdx = Math.min(6, Math.max(0, Math.round((Math.abs(xPos) - 0.06) / 0.1)));
         return (
           <mesh
             key={`rear-seg-${i}`}
             position={[xPos, 0.768, curveZ]}
-            material={materials.taillight}
+            material={materials.tailRings[ringIdx]}
           >
             <boxGeometry args={[0.012, 0.034, 0.014]} />
           </mesh>

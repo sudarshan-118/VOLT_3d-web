@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { scrollState } from '../state/scrollState';
+import { scrollState, smoothstep } from '../state/scrollState';
 
 const LOOP_LEN = 240;
 const HALF_LOOP = LOOP_LEN * 0.5;
@@ -17,6 +17,8 @@ function seeded(i) {
 }
 
 export default function CityWorld() {
+  const { size } = useThree();
+  const isMobile = size.width < 768;
   const groupRef = useRef();
   const buildingMeshRef = useRef();
   const crownMeshRef = useRef();
@@ -138,14 +140,14 @@ export default function CityWorld() {
     return { buildings, crowns, lamps, signals, traffic };
   }, []);
 
-  // Procedural skyscraper facade shader with illuminated warm/cool architectural windows
+  // Procedural skyscraper facade shader with blue-gray concrete/glass massing & warm/white windows
   const buildingShaderArgs = useMemo(
     () => ({
       uniforms: {
         uReveal: { value: 0 },
-        uFogColor: { value: new THREE.Color('#03050a') },
-        uFogNear: { value: 22.0 },
-        uFogFar: { value: 118.0 },
+        uFogColor: { value: new THREE.Color('#0f192b') },
+        uFogNear: { value: 24.0 },
+        uFogFar: { value: 132.0 },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -187,9 +189,9 @@ export default function CityWorld() {
 
         void main() {
           vec3 n = abs(vNormal);
-          // Roof top stays dark steel
+          // Roof top stays dark blue-gray steel
           if (n.y > 0.7) {
-            vec3 roofCol = vec3(0.015, 0.02, 0.03) * uReveal;
+            vec3 roofCol = vec3(0.036, 0.052, 0.082) * uReveal;
             float dist = length(cameraPosition - vWorldPos);
             float fogF = smoothstep(uFogNear, uFogFar, dist);
             gl_FragColor = vec4(mix(roofCol, uFogColor, fogF), uReveal);
@@ -214,20 +216,22 @@ export default function CityWorld() {
           // Storefront ground level warm glow (y < 5.2m)
           float storefront = (1.0 - smoothstep(3.5, 6.2, faceV)) * winMask * 0.65;
 
-          // Mix warm amber/tungsten apartments & cool office whites (no neon pink)
-          vec3 warmWin = mix(vec3(1.0, 0.74, 0.44), vec3(1.0, 0.90, 0.74), hash21(cell * 2.1));
-          vec3 coolWin = vec3(0.76, 0.87, 1.0);
-          vec3 winColor = mix(warmWin, coolWin, step(0.72, hash21(cell + 7.3)));
+          // Mix warm amber/tungsten apartments & warm-white office windows
+          vec3 warmWin = mix(vec3(1.0, 0.74, 0.42), vec3(1.0, 0.91, 0.76), hash21(cell * 2.1));
+          vec3 coolWin = vec3(0.84, 0.91, 1.0);
+          vec3 winColor = mix(warmWin, coolWin, step(0.74, hash21(cell + 7.3)));
 
-          // Subtle vertical gradient inside window pane
-          float paneShade = 0.7 + 0.3 * (1.0 - f.y);
-          vec3 facadeBase = vec3(0.014, 0.018, 0.028);
+          // Subtle vertical gradient inside window pane + dark blue-gray concrete/glass facade
+          float paneShade = 0.72 + 0.28 * (1.0 - f.y);
+          float glassSheen = (0.5 + 0.5 * n.z) * 0.025 + smoothstep(0.0, 65.0, faceV) * 0.02;
+          vec3 facadeBase = vec3(0.042, 0.058, 0.088) + vec3(0.03, 0.05, 0.08) * glassSheen;
+          vec3 darkGlassPane = vec3(0.058, 0.082, 0.125) * winMask * (1.0 - isLit);
           vec3 litColor = winColor * (0.45 + 0.65 * rnd) * paneShade * winMask * isLit;
-          vec3 storeColor = vec3(1.0, 0.78, 0.50) * storefront;
+          vec3 storeColor = vec3(1.0, 0.78, 0.48) * storefront;
 
           // Subtle upward street-level warm bounce on lower building facade
-          float streetBounce = exp(-faceV * 0.14) * 0.08;
-          vec3 col = facadeBase + vec3(0.24, 0.15, 0.08) * streetBounce + litColor + storeColor;
+          float streetBounce = exp(-faceV * 0.13) * 0.14;
+          vec3 col = facadeBase + darkGlassPane + vec3(0.28, 0.18, 0.09) * streetBounce + litColor + storeColor;
 
           // Apply distance fog matching scene atmosphere
           float dist = length(cameraPosition - vWorldPos);
@@ -252,17 +256,35 @@ export default function CityWorld() {
     []
   );
 
-  useFrame(({ clock }, delta) => {
-    const rev = scrollState.cityReveal;
+  useFrame(({ clock }) => {
+    const rev = scrollState.cityReveal * (1 - smoothstep(0.964, 0.986, scrollState.progress));
     const dist = scrollState.driveDistance;
     const spd = scrollState.driveSpeed;
     const t = clock.getElapsedTime();
 
-    const active = rev > 0.005;
+    const active = rev > 0.015;
     if (groupRef.current) {
       groupRef.current.visible = active;
     }
     if (!active) return;
+
+    // Mobile density optimization (fewer distant instances cleanly without layout gaps)
+    if (buildingMeshRef.current) {
+      buildingMeshRef.current.count = isMobile
+        ? Math.ceil(layout.buildings.length * 0.65)
+        : layout.buildings.length;
+    }
+    if (crownMeshRef.current) {
+      crownMeshRef.current.count = isMobile
+        ? Math.ceil(layout.crowns.length * 0.6)
+        : layout.crowns.length;
+    }
+    if (trafficBodyRef.current && trafficHeadlightRef.current && trafficTaillightRef.current) {
+      const tCount = isMobile ? Math.ceil(layout.traffic.length * 0.55) : layout.traffic.length;
+      trafficBodyRef.current.count = tCount;
+      trafficHeadlightRef.current.count = tCount;
+      trafficTaillightRef.current.count = tCount;
+    }
 
     if (roadMatRef.current) {
       roadMatRef.current.uniforms.uDistance.value = dist;
@@ -453,20 +475,20 @@ export default function CityWorld() {
               float grain = hash21(vec2(floor(x * 8.0), floor(z * 2.5)));
               float wetStreak = smoothstep(0.65, 1.0, grain) * 0.055 * (1.0 + min(uSpeed * 0.04, 1.5));
 
-              vec3 asphalt = vec3(0.015, 0.02, 0.03) + vec3(0.06, 0.09, 0.14) * wetStreak;
-              vec3 amberCol = vec3(0.95, 0.62, 0.18) * doubleAmber * 0.65;
-              vec3 whiteCol = vec3(0.82, 0.86, 0.94) * (laneR + laneL + curbLine * 0.55 + zebra * 0.55) * 0.52;
-              vec3 lampGlow = vec3(1.0, 0.68, 0.34) * lampPool * 0.22;
+              vec3 asphalt = vec3(0.028, 0.036, 0.054) + vec3(0.075, 0.105, 0.16) * wetStreak;
+              vec3 amberCol = vec3(0.95, 0.64, 0.2) * doubleAmber * 0.72;
+              vec3 whiteCol = vec3(0.86, 0.9, 0.96) * (laneR + laneL + curbLine * 0.6 + zebra * 0.6) * 0.58;
+              vec3 lampGlow = vec3(1.0, 0.7, 0.36) * lampPool * 0.28;
 
-              // Sidewalk edge slightly lighter slate
-              float sidewalk = (1.0 - roadMask) * 0.45;
-              vec3 sidewalkCol = vec3(0.025, 0.03, 0.04) * sidewalk;
+              // Sidewalk edge blue-gray concrete
+              float sidewalk = (1.0 - roadMask) * 0.55;
+              vec3 sidewalkCol = vec3(0.042, 0.052, 0.072) * sidewalk;
 
               vec3 col = mix(sidewalkCol, asphalt, roadMask) + amberCol + whiteCol + lampGlow;
 
-              // Distance fade into dark night fog
-              float distFade = smoothstep(105.0, 22.0, length(vWorldXZ));
-              float alpha = clamp((0.68 * roadMask + 0.35 * sidewalk + doubleAmber + laneR + laneL + zebra) * distFade * uReveal, 0.0, 0.92);
+              // Distance fade into blue-gray night fog
+              float distFade = smoothstep(115.0, 24.0, length(vWorldXZ));
+              float alpha = clamp((0.62 * roadMask + 0.38 * sidewalk + doubleAmber + laneR + laneL + zebra) * distFade * uReveal, 0.0, 0.9);
 
               gl_FragColor = vec4(col * uReveal, alpha);
             }

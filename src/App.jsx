@@ -9,30 +9,44 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const trackRef = useRef(null);
+  const rootRef = useRef(null);
 
   useEffect(() => {
-    const trigger = ScrollTrigger.create({
-      trigger: trackRef.current,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: (self) => {
-        scrollState.rawProgress = self.progress;
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: trackRef.current,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: true,
+        onUpdate: (self) => {
+          scrollState.rawProgress = self.progress;
+        },
       },
     });
 
+    const handlePointerMove = (e) => {
+      if (!rootRef.current) return;
+      const xPct = ((e.clientX / Math.max(1, window.innerWidth)) * 100).toFixed(2);
+      const yPct = ((e.clientY / Math.max(1, window.innerHeight)) * 100).toFixed(2);
+      rootRef.current.style.setProperty('--mx', `${xPct}%`);
+      rootRef.current.style.setProperty('--my', `${yPct}%`);
+    };
+
     const handleResize = () => ScrollTrigger.refresh();
     window.addEventListener('resize', handleResize);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      trigger.kill();
+      window.removeEventListener('pointermove', handlePointerMove);
+      tl.scrollTrigger?.kill();
+      tl.kill();
     };
   }, []);
 
   return (
     <div ref={trackRef} className="scroll-track">
-      <div className="app-root">
+      <div ref={rootRef} className="app-root">
         <Scene />
         <div className="vignette-overlay" aria-hidden="true" />
         <UI />
