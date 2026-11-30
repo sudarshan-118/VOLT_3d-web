@@ -5,12 +5,11 @@ import { scrollState } from '../state/scrollState';
 
 /**
  * Restrained cyan/white 800V energy visualization beneath the floorpan,
- * featuring traveling longitudinal energy waves front -> rear and subtle ambient bounce.
+ * pre-warmed at boot and animated without dynamic light overhead.
  */
 export default function EnergyField() {
   const meshRef = useRef();
   const matRef = useRef();
-  const lightRef = useRef();
   const intensityRef = useRef(0);
 
   const uniforms = useMemo(
@@ -23,25 +22,20 @@ export default function EnergyField() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const targetPower = scrollState.energyReveal;
+    const isWarm = scrollState.warmupActive;
+    const targetPower = isWarm ? 0.04 : scrollState.energyReveal;
 
-    intensityRef.current = THREE.MathUtils.damp(
-      intensityRef.current,
-      targetPower,
-      5.5,
-      dt
-    );
+    intensityRef.current = isWarm
+      ? 0.04
+      : THREE.MathUtils.damp(intensityRef.current, targetPower, 5.5, dt);
 
-    const active = intensityRef.current > 0.002;
+    const active = isWarm || intensityRef.current > 0.002;
     if (meshRef.current) {
       meshRef.current.visible = active;
     }
     if (matRef.current && active) {
       matRef.current.uniforms.uTime.value = clock.getElapsedTime();
       matRef.current.uniforms.uPower.value = intensityRef.current;
-    }
-    if (lightRef.current) {
-      lightRef.current.intensity = intensityRef.current * 12.0;
     }
   });
 
@@ -51,7 +45,7 @@ export default function EnergyField() {
         ref={meshRef}
         position={[0, 0.016, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        visible={false}
+        frustumCulled={false}
       >
         <planeGeometry args={[2.45, 4.15]} />
         <shaderMaterial
@@ -78,12 +72,10 @@ export default function EnergyField() {
               float dist = length(footprint);
               float falloff = smoothstep(1.0, 0.08, dist);
 
-              // Precision 800V floorpan bus-bars & cell grid
               float cellGridX = smoothstep(0.94, 1.0, abs(cos(c.x * 3.14159 * 4.0)));
               float cellGridZ = smoothstep(0.93, 1.0, abs(cos(c.y * 3.14159 * 7.0)));
               float grid = (cellGridX + cellGridZ) * 0.22 * smoothstep(0.85, 0.2, dist);
 
-              // Traveling longitudinal energy wave front (+y) -> rear (-y)
               float flowWave = 0.5 + 0.5 * sin(c.y * 9.5 + uTime * 2.8);
               float core = exp(-dist * dist * 4.6);
 
@@ -102,15 +94,6 @@ export default function EnergyField() {
           `}
         />
       </mesh>
-
-      <pointLight
-        ref={lightRef}
-        position={[0, 0.18, 0]}
-        intensity={0}
-        distance={4.6}
-        decay={2}
-        color="#6ecfff"
-      />
     </group>
   );
 }

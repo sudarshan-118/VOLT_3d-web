@@ -7,6 +7,11 @@ import Wheels from './Wheels';
 import { VEHICLE_ASSET_CONFIG } from '../assets/vehicle/vehicleConfig';
 import { bandEnvelope, scrollState, smoothstep } from '../state/scrollState';
 
+// Preload production GLB at boot before scroll begins when available locally
+if (VEHICLE_ASSET_CONFIG.hasProductionModel && VEHICLE_ASSET_CONFIG.glbUrl) {
+  useGLTF.preload(VEHICLE_ASSET_CONFIG.glbUrl, true);
+}
+
 function matchWheelSlot(name) {
   const n = (name || '').toLowerCase();
   const { wheelNodeNames } = VEHICLE_ASSET_CONFIG;
@@ -36,8 +41,11 @@ function ProductionGLBVehicle({ url }) {
     rearLeft: null,
     rearRight: null,
   });
+  const paintMatsRef = useRef([]);
+  const glassMatsRef = useRef([]);
   const headlightMatsRef = useRef([]);
   const taillightMatsRef = useRef([]);
+
   const beamLightRef = useRef();
   const beamWashMatRef = useRef();
   const cabinLightRef = useRef();
@@ -71,6 +79,8 @@ function ProductionGLBVehicle({ url }) {
     root.position.y -= scaledBox.min.y;
 
     const { materialMatchers } = VEHICLE_ASSET_CONFIG;
+    const paintMats = [];
+    const glassMats = [];
     const headMats = [];
     const tailMats = [];
     const foundWheels = {
@@ -96,65 +106,80 @@ function ProductionGLBVehicle({ url }) {
         const key = `${node.name} ${mat.name || ''}`;
 
         if (materialMatchers.headlight.test(key)) {
-          const m = mat.clone();
-          m.emissive = new THREE.Color('#eef5ff');
-          m.emissiveIntensity = 3.2;
-          m.toneMapped = false;
+          const m = new THREE.MeshBasicMaterial({
+            color: '#f5efe6',
+            toneMapped: false,
+          });
           node.material = m;
           headMats.push(m);
         } else if (materialMatchers.taillight.test(key)) {
-          const m = mat.clone();
-          m.emissive = new THREE.Color('#ff1532');
-          m.emissiveIntensity = 2.8;
-          m.toneMapped = false;
+          const m = new THREE.MeshBasicMaterial({
+            color: '#ff1838',
+            toneMapped: false,
+          });
           node.material = m;
           tailMats.push(m);
         } else if (materialMatchers.glass.test(key)) {
-          node.material = new THREE.MeshPhysicalMaterial({
-            color: '#111926',
-            metalness: 0.14,
-            roughness: 0.065,
-            clearcoat: 0.75,
-            clearcoatRoughness: 0.08,
-            transmission: 0.25,
-            transparent: true,
-            opacity: 0.82,
-            ior: 1.5,
-            envMapIntensity: 1.15,
-          });
-        } else if (materialMatchers.paint.test(key)) {
-          node.material = new THREE.MeshPhysicalMaterial({
-            color: '#364152',
-            metalness: 0.84,
-            roughness: 0.24,
+          const m = new THREE.MeshPhysicalMaterial({
+            color: '#1f2d40',
+            metalness: 0.2,
+            roughness: 0.06,
             clearcoat: 1.0,
-            clearcoatRoughness: 0.06,
-            envMapIntensity: 1.55,
+            clearcoatRoughness: 0.05,
+            transparent: true,
+            opacity: 0.64,
+            depthWrite: false,
+            ior: 1.5,
+            reflectivity: 0.96,
+            envMapIntensity: 2.1,
           });
+          node.material = m;
+          glassMats.push(m);
+        } else if (materialMatchers.paint.test(key)) {
+          const m = new THREE.MeshPhysicalMaterial({
+            color: '#4e5d73',
+            metalness: 0.88,
+            roughness: 0.27,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.08,
+            reflectivity: 1.0,
+            envMapIntensity: 1.95,
+          });
+          node.material = m;
+          paintMats.push(m);
         } else if (materialMatchers.tire.test(key)) {
           node.material = new THREE.MeshStandardMaterial({
-            color: '#181b21',
+            color: '#1d2129',
             roughness: 0.84,
-            metalness: 0.06,
+            metalness: 0.08,
           });
         } else if (materialMatchers.rim.test(key)) {
           node.material = new THREE.MeshPhysicalMaterial({
-            color: '#9aa6b8',
+            color: '#bcc8da',
             metalness: 0.92,
-            roughness: 0.2,
+            roughness: 0.22,
             clearcoat: 0.65,
+            envMapIntensity: 1.75,
+          });
+        } else if (materialMatchers.caliper.test(key)) {
+          node.material = new THREE.MeshStandardMaterial({
+            color: '#d4ae6c',
+            metalness: 0.84,
+            roughness: 0.26,
           });
         } else if (materialMatchers.interior.test(key)) {
           node.material = new THREE.MeshStandardMaterial({
-            color: '#1d232e',
-            roughness: 0.82,
-            metalness: 0.08,
+            color: '#222b38',
+            roughness: 0.78,
+            metalness: 0.1,
           });
         }
       }
     });
 
     wheelsRef.current = foundWheels;
+    paintMatsRef.current = paintMats;
+    glassMatsRef.current = glassMats;
     headlightMatsRef.current = headMats;
     taillightMatsRef.current = tailMats;
 
@@ -163,6 +188,8 @@ function ProductionGLBVehicle({ url }) {
 
   useEffect(() => {
     return () => {
+      paintMatsRef.current.forEach((m) => m.dispose());
+      glassMatsRef.current.forEach((m) => m.dispose());
       headlightMatsRef.current.forEach((m) => m.dispose());
       taillightMatsRef.current.forEach((m) => m.dispose());
     };
@@ -173,7 +200,6 @@ function ProductionGLBVehicle({ url }) {
     const p = scrollState.progress;
 
     const totalAngle = scrollState.wheelSpinAngle;
-
     const { frontLeft, frontRight, rearLeft, rearRight } = wheelsRef.current;
     if (frontLeft) frontLeft.rotation.x = totalAngle;
     if (rearLeft) rearLeft.rotation.x = totalAngle;
@@ -186,16 +212,29 @@ function ProductionGLBVehicle({ url }) {
     const tailFeatureBoost = bandEnvelope(p, 0.640, 0.672, 0.680, 0.690);
     const nightHead = scrollState.cityReveal;
 
-    const headIntensity =
-      (scrollState.headlightIgnition * 3.4 + nightHead * 1.1 + headFeatureBoost * 2.4) * finaleDim;
-    headlightMatsRef.current.forEach((m) => {
-      m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, headIntensity, 6.0, dt);
+    // 7-Layer Reveal Modulation on Paint & Smoked Glass
+    const targetPaintEnv = THREE.MathUtils.lerp(0.22, 1.95, scrollState.bodyMetalReveal) * finaleDim;
+    paintMatsRef.current.forEach((m) => {
+      m.envMapIntensity = THREE.MathUtils.damp(m.envMapIntensity, targetPaintEnv, 6.0, dt);
     });
 
-    const tailIntensity =
-      (scrollState.taillightIgnition * 2.9 + nightHead * 0.9 + tailFeatureBoost * 3.6) * finaleDim;
+    const targetGlassOp = (0.14 + 0.50 * scrollState.glassReveal) * finaleDim;
+    const targetGlassEnv = THREE.MathUtils.lerp(0.35, 2.1, scrollState.glassReveal) * finaleDim;
+    glassMatsRef.current.forEach((m) => {
+      m.opacity = THREE.MathUtils.damp(m.opacity, targetGlassOp, 6.0, dt);
+      m.envMapIntensity = THREE.MathUtils.damp(m.envMapIntensity, targetGlassEnv, 6.0, dt);
+    });
+
+    const headGain =
+      (scrollState.headlightIgnition * 2.8 + nightHead * 1.1 + headFeatureBoost * 2.1) * finaleDim;
+    headlightMatsRef.current.forEach((m) => {
+      m.color.setRGB(0.96 * headGain, 0.94 * headGain, 0.90 * headGain);
+    });
+
+    const tailGain =
+      (scrollState.taillightIgnition * 2.4 + nightHead * 0.8 + tailFeatureBoost * 2.8) * finaleDim;
     taillightMatsRef.current.forEach((m) => {
-      m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, tailIntensity, 6.0, dt);
+      m.color.setRGB(1.0 * tailGain, 0.08 * tailGain, 0.2 * tailGain);
     });
 
     const beamDrive =
@@ -220,7 +259,7 @@ function ProductionGLBVehicle({ url }) {
     if (cabinLightRef.current) {
       cabinLightRef.current.intensity = THREE.MathUtils.damp(
         cabinLightRef.current.intensity,
-        (0.35 + cabinFeature * 2.65) * finaleDim,
+        (0.45 * scrollState.glassReveal + cabinFeature * 2.65) * finaleDim,
         5.5,
         dt
       );
@@ -239,7 +278,6 @@ function ProductionGLBVehicle({ url }) {
     <group name="volt-production-glb">
       <primitive object={preparedScene} />
 
-      {/* Synchronized Headlight Road Illumination & Ground Beam Wash */}
       <primitive object={headTargetObj} />
       <spotLight
         ref={beamLightRef}
@@ -250,7 +288,7 @@ function ProductionGLBVehicle({ url }) {
         intensity={0}
         distance={38}
         decay={1.35}
-        color="#f2f6ff"
+        color="#f6f1e9"
       />
       <mesh position={[0, 0.009, 9.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[6.4, 14.5]} />
@@ -276,17 +314,16 @@ function ProductionGLBVehicle({ url }) {
               float xL = exp(-pow((vUv.x - 0.38) / spread, 2.0) * 3.2);
               float xR = exp(-pow((vUv.x - 0.62) / spread, 2.0) * 3.2);
               float beam = (xL + xR) * fwd;
-              gl_FragColor = vec4(0.92, 0.95, 1.0, beam * uOpacity * 3.2);
+              gl_FragColor = vec4(0.96, 0.94, 0.90, beam * uOpacity * 3.2);
             }
           `}
         />
       </mesh>
 
-      {/* Synchronized Subtle Cabin & Rear Taillight Bounce */}
       <pointLight
         ref={cabinLightRef}
         position={[0.1, 0.95, 0.05]}
-        intensity={0.35}
+        intensity={0}
         distance={2.0}
         decay={2}
         color="#a8d4ff"
@@ -294,7 +331,7 @@ function ProductionGLBVehicle({ url }) {
       <pointLight
         ref={rearLightRef}
         position={[0, 0.68, -2.75]}
-        intensity={0.5}
+        intensity={0}
         distance={6.0}
         decay={1.8}
         color="#ff1a35"
@@ -305,8 +342,7 @@ function ProductionGLBVehicle({ url }) {
 
 /**
  * Unified VOLT Vehicle interface used by Vehicle.jsx.
- * Loads a production `.glb` automatically when available in `src/assets/vehicle/`,
- * or cleanly falls back to the high-detail procedural VOLT model.
+ * Preloads `.glb` automatically when present or uses cached procedural fallback.
  */
 export default function VOLTVehicle() {
   if (VEHICLE_ASSET_CONFIG.hasProductionModel && VEHICLE_ASSET_CONFIG.glbUrl) {

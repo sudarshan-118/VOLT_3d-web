@@ -111,22 +111,28 @@ export default function BrandTransform() {
     const p = scrollState.progress;
     const t = clock.getElapsedTime();
 
-    // Active across typography convergence into vehicle birth (0.048 -> 0.148)
-    const active = p >= 0.046 && p <= 0.155;
+    const isWarm = scrollState.warmupActive;
+    const active = isWarm || (p >= 0.044 && p <= 0.145);
     if (groupRef.current) {
       groupRef.current.visible = active;
     }
     if (!active) return;
 
-    const fadeOut = 1 - smoothstep(0.112, 0.146, p);
-    const spreadOut = 1 - smoothstep(0.048, 0.100, p);
+    const fadeOut = 1 - smoothstep(0.106, 0.136, p);
+    const spreadOut = 1 - smoothstep(0.046, 0.098, p);
 
     letterCurves.forEach((group, idx) => {
       const mat = matRefs.current[idx];
       if (!mat) return;
-      const drawStart = 0.048 + group.startDelay * 0.075;
-      const draw = smoothstep(drawStart, drawStart + 0.042, p);
-      const opacity = clamp01(smoothstep(0.046, 0.068, p) * fadeOut);
+      if (isWarm) {
+        mat.uniforms.uOpacity.value = 0.05;
+        mat.uniforms.uDraw.value = 1.0;
+        mat.uniforms.uSpread.value = 0.5;
+        return;
+      }
+      const drawStart = 0.046 + group.startDelay * 0.07;
+      const draw = smoothstep(drawStart, drawStart + 0.04, p);
+      const opacity = clamp01(smoothstep(0.044, 0.064, p) * fadeOut);
 
       mat.uniforms.uTime.value = t;
       mat.uniforms.uDraw.value = THREE.MathUtils.damp(mat.uniforms.uDraw.value, draw, 7.0, dt);

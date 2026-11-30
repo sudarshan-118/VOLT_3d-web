@@ -140,14 +140,14 @@ export default function CityWorld() {
     return { buildings, crowns, lamps, signals, traffic };
   }, []);
 
-  // Procedural skyscraper facade shader with blue-gray concrete/glass massing & warm/white windows
+  // Procedural skyscraper facade shader with cool blue-gray concrete/glass massing & warm/white windows
   const buildingShaderArgs = useMemo(
     () => ({
       uniforms: {
         uReveal: { value: 0 },
-        uFogColor: { value: new THREE.Color('#0f192b') },
+        uFogColor: { value: new THREE.Color('#101b2e') },
         uFogNear: { value: 24.0 },
-        uFogFar: { value: 132.0 },
+        uFogFar: { value: 134.0 },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -221,11 +221,11 @@ export default function CityWorld() {
           vec3 coolWin = vec3(0.84, 0.91, 1.0);
           vec3 winColor = mix(warmWin, coolWin, step(0.74, hash21(cell + 7.3)));
 
-          // Subtle vertical gradient inside window pane + dark blue-gray concrete/glass facade
+          // Subtle vertical gradient inside window pane + cool blue-gray skyscraper facade
           float paneShade = 0.72 + 0.28 * (1.0 - f.y);
-          float glassSheen = (0.5 + 0.5 * n.z) * 0.025 + smoothstep(0.0, 65.0, faceV) * 0.02;
-          vec3 facadeBase = vec3(0.042, 0.058, 0.088) + vec3(0.03, 0.05, 0.08) * glassSheen;
-          vec3 darkGlassPane = vec3(0.058, 0.082, 0.125) * winMask * (1.0 - isLit);
+          float glassSheen = (0.5 + 0.5 * n.z) * 0.032 + smoothstep(0.0, 65.0, faceV) * 0.024;
+          vec3 facadeBase = vec3(0.062, 0.086, 0.132) + vec3(0.04, 0.065, 0.105) * glassSheen;
+          vec3 darkGlassPane = vec3(0.088, 0.125, 0.19) * winMask * (1.0 - isLit);
           vec3 litColor = winColor * (0.45 + 0.65 * rnd) * paneShade * winMask * isLit;
           vec3 storeColor = vec3(1.0, 0.78, 0.48) * storefront;
 
@@ -257,14 +257,17 @@ export default function CityWorld() {
   );
 
   useFrame(({ clock }) => {
-    const rev = scrollState.cityReveal * (1 - smoothstep(0.964, 0.986, scrollState.progress));
+    const isWarm = scrollState.warmupActive;
+    const rev = isWarm ? 0.08 : scrollState.cityReveal * (1 - smoothstep(0.964, 0.986, scrollState.progress));
     const dist = scrollState.driveDistance;
     const spd = scrollState.driveSpeed;
     const t = clock.getElapsedTime();
 
-    const active = rev > 0.015;
+    const active = isWarm || rev > 0.015;
     if (groupRef.current) {
       groupRef.current.visible = active;
+      groupRef.current.scale.setScalar(1);
+      groupRef.current.position.y = 0;
     }
     if (!active) return;
 
@@ -412,7 +415,7 @@ export default function CityWorld() {
   });
 
   return (
-    <group ref={groupRef} visible={false} name="manhattan-city-world">
+    <group ref={groupRef} position={[0, 0, 0]} name="manhattan-city-world">
       {/* Wet Manhattan Avenue Road Surface & Markings */}
       <mesh position={[0, 0.004, 15]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[21, 220]} />
@@ -475,7 +478,7 @@ export default function CityWorld() {
               float grain = hash21(vec2(floor(x * 8.0), floor(z * 2.5)));
               float wetStreak = smoothstep(0.65, 1.0, grain) * 0.055 * (1.0 + min(uSpeed * 0.04, 1.5));
 
-              vec3 asphalt = vec3(0.028, 0.036, 0.054) + vec3(0.075, 0.105, 0.16) * wetStreak;
+              vec3 asphalt = vec3(0.042, 0.056, 0.086) + vec3(0.09, 0.125, 0.19) * wetStreak;
               vec3 amberCol = vec3(0.95, 0.64, 0.2) * doubleAmber * 0.72;
               vec3 whiteCol = vec3(0.86, 0.9, 0.96) * (laneR + laneL + curbLine * 0.6 + zebra * 0.6) * 0.58;
               vec3 lampGlow = vec3(1.0, 0.7, 0.36) * lampPool * 0.28;

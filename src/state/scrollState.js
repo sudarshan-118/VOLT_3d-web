@@ -12,14 +12,17 @@ import {
 export { STAGES, MENU_CHAPTERS, clamp01, smoothstep, bandEnvelope, evaluateSectionWindow, getStageFromProgress };
 
 /**
- * Shared narrative scroll & physics state updated by GSAP ScrollTrigger
- * and stepped cleanly at frame rate inside R3F useFrame.
+ * Shared narrative scroll, GPU warm-up, and 7-layer reveal state.
  */
 export const scrollState = {
   rawProgress: 0,
   progress: 0,
   velocity: 0,
   stage: 1,
+
+  // Boot GPU warm-up state (forces shader/buffer/reflector/shadow compilation at boot)
+  warmupFrames: 0,
+  warmupActive: true,
 
   // Continuous driving simulation (Act 04 -> Act 05)
   driveDistance: 0,
@@ -32,11 +35,16 @@ export const scrollState = {
   brandSplit: 0,
   brandToCarMorph: 0,
 
-  // Vehicle visibility & progressive silhouette reveal (Act 01)
+  // 7-Layer Zero-Spike Vehicle Spawn Sequence (0.068 -> 0.205)
   vehicleActive: false,
-  vehicleEnvIntensity: 0,
+  reflectionSweep: 0,
   headlightIgnition: 0,
   matrixProgress: 0,
+  silhouetteRimReveal: 0,
+  bodyMetalReveal: 0,
+  glassReveal: 0,
+  wheelReveal: 0,
+  vehicleEnvIntensity: 0,
   taillightIgnition: 0,
   tailSegmentProgress: 0,
   revealSweepZ: 2.8,
@@ -77,6 +85,13 @@ export function subscribeStageChange(cb) {
 }
 
 export function stepScrollDamping(delta) {
+  if (scrollState.warmupFrames < 4) {
+    scrollState.warmupFrames += 1;
+    scrollState.warmupActive = scrollState.warmupFrames < 4;
+  } else {
+    scrollState.warmupActive = false;
+  }
+
   const dt = Math.min(delta, 0.05);
   const prev = scrollState.progress;
 
@@ -93,54 +108,67 @@ export function stepScrollDamping(delta) {
   const p = scrollState.progress;
 
   // --- ACT 00: Brand Opening & Letter -> Car Transformation ---
-  scrollState.brandVisibility = clamp01(1 - smoothstep(0.068, 0.118, p));
-  scrollState.brandSplit = smoothstep(0.012, 0.072, p);
-  scrollState.brandToCarMorph = bandEnvelope(p, 0.042, 0.076, 0.112, 0.144);
+  // Reduce typography cleanly before vehicle reflection & headlights take focus
+  scrollState.brandVisibility = clamp01(1 - smoothstep(0.056, 0.098, p));
+  scrollState.brandSplit = smoothstep(0.012, 0.068, p);
+  scrollState.brandToCarMorph = bandEnvelope(p, 0.044, 0.072, 0.106, 0.136);
 
-  // --- ACT 01: Progressive 8-step Vehicle Birth -> Hero Moment ---
-  scrollState.vehicleActive = p >= 0.085;
+  // --- ACT 01: 7-Layer Progressive Materialization (0.068 -> 0.205) ---
+  // 1. REFLECTION (0.068 -> 0.125): focused specular highlight glides across dark air
+  // 2. HEADLIGHT  (0.084 -> 0.114): warm-neutral white DRL + sequential matrix cells ignite
+  // 3. SILHOUETTE (0.100 -> 0.132): cool rim light traces roof, glass arch & rear haunch
+  // 4. BODY       (0.116 -> 0.156): metallic titanium-graphite paint sheen swells in
+  // 5. GLASS      (0.138 -> 0.172): smoked canopy catches silver overhead cyclorama highlights
+  // 6. WHEELS     (0.155 -> 0.186): turbine spokes, rotors & bronze calipers illuminate
+  // 7. FULL       (0.175 -> 0.205): full luxury studio balance -> Hero Moment
+  scrollState.vehicleActive = p >= 0.066;
 
-  const birthEnv = smoothstep(0.095, 0.188, p);
-  const fullHeroEnv = smoothstep(0.175, 0.205, p);
-  const envTarget = Math.max(birthEnv * 0.24, fullHeroEnv);
-  scrollState.vehicleEnvIntensity = THREE.MathUtils.lerp(
-    envTarget,
-    1.0,
-    smoothstep(0.205, 0.25, p)
+  scrollState.reflectionSweep = bandEnvelope(p, 0.068, 0.090, 0.184, 0.206);
+  scrollState.headlightIgnition = clamp01(
+    Math.max(smoothstep(0.084, 0.114, p), smoothstep(0.704, 0.735, p))
+  );
+  scrollState.matrixProgress =
+    p < 0.438
+      ? smoothstep(0.092, 0.134, p)
+      : p < 0.70
+        ? smoothstep(0.450, 0.484, p)
+        : 1.0;
+
+  scrollState.silhouetteRimReveal = smoothstep(0.098, 0.136, p);
+  scrollState.bodyMetalReveal = smoothstep(0.116, 0.162, p);
+  scrollState.glassReveal = smoothstep(0.138, 0.176, p);
+  scrollState.wheelReveal = smoothstep(0.155, 0.188, p);
+
+  const fullHeroEnv = smoothstep(0.172, 0.205, p);
+  scrollState.vehicleEnvIntensity = clamp01(
+    Math.max(
+      scrollState.bodyMetalReveal * 0.42,
+      scrollState.glassReveal * 0.65,
+      fullHeroEnv
+    )
   );
 
-  // Traveling highlight sweep during Act 01 silhouette unveil (+2.75 nose -> -2.65 tail)
-  const birthSweepNorm = smoothstep(0.112, 0.188, p);
   const designSweep = bandEnvelope(p, 0.256, 0.285, 0.302, 0.314);
   scrollState.revealSweepZ =
     p < 0.22
-      ? THREE.MathUtils.lerp(2.75, -2.65, birthSweepNorm)
+      ? THREE.MathUtils.lerp(2.75, -2.55, smoothstep(0.072, 0.192, p))
       : THREE.MathUtils.lerp(2.1, -2.1, smoothstep(0.258, 0.306, p));
   scrollState.revealSpotIntensity = Math.max(
-    bandEnvelope(p, 0.108, 0.126, 0.184, 0.206) * 1.0,
+    scrollState.reflectionSweep,
     designSweep * 0.85
   );
 
-  // --- Headlights & Matrix Sequential Activation (Birth + Section 04 Light + Night Drive) ---
-  const birthHead = smoothstep(0.094, 0.128, p);
-  const lightSec = evaluateSectionWindow(p, 0.438, 0.502);
-  const nightHead = smoothstep(0.704, 0.735, p);
-  scrollState.headlightIgnition = clamp01(Math.max(birthHead * 0.72, fullHeroEnv * 0.85, nightHead));
-  scrollState.matrixProgress = p < 0.438
-    ? smoothstep(0.102, 0.140, p)
-    : p < 0.70
-      ? smoothstep(0.450, 0.484, p)
-      : 1.0;
-
-  // --- Taillight 14-Segment Sequential Activation (Birth + Section 07 Signature + Night Drive) ---
-  const birthTail = smoothstep(0.162, 0.186, p);
-  const sigSec = evaluateSectionWindow(p, 0.624, 0.684);
-  scrollState.taillightIgnition = clamp01(Math.max(birthTail * 0.85, fullHeroEnv * 0.9, nightHead));
-  scrollState.tailSegmentProgress = p < 0.624
-    ? smoothstep(0.162, 0.194, p)
-    : p < 0.70
-      ? smoothstep(0.634, 0.670, p)
-      : 1.0;
+  // --- Taillight 14-Segment Sequential Activation (Layer 6-7 + Section 07 + Night Drive) ---
+  const birthTail = smoothstep(0.162, 0.192, p);
+  scrollState.taillightIgnition = clamp01(
+    Math.max(birthTail * 0.9, fullHeroEnv, smoothstep(0.704, 0.735, p))
+  );
+  scrollState.tailSegmentProgress =
+    p < 0.624
+      ? smoothstep(0.162, 0.196, p)
+      : p < 0.70
+        ? smoothstep(0.634, 0.670, p)
+        : 1.0;
 
   // --- Product Section Behavioral Weights ---
   scrollState.designHighlight = bandEnvelope(p, 0.256, 0.275, 0.302, 0.314);
@@ -162,11 +190,12 @@ export function stepScrollDamping(delta) {
   // --- ACT 04 & 05: City Transition, Manhattan Drive & Finale Silence ---
   scrollState.cityBlackout = bandEnvelope(p, 0.680, 0.692, 0.714, 0.734);
   scrollState.cityReveal = smoothstep(0.712, 0.750, p);
-  scrollState.finaleSilence = smoothstep(0.966, 0.996, p);
+  scrollState.finaleSilence = smoothstep(0.964, 0.988, p);
 
   // Performance wheel spin (studio birth subtle spin + Performance acceleration + continuous Manhattan drive)
+  const birthRoll = smoothstep(0.155, 0.205, p) * 0.35;
   const perfAccelCurve = smoothstep(0.392, 0.432, p);
-  const perfRate = scrollState.perfWheelSpin * (2.2 + perfAccelCurve * 9.5);
+  const perfRate = scrollState.perfWheelSpin * (2.2 + perfAccelCurve * 9.5) + birthRoll;
   scrollState.phase2WheelSpin += dt * perfRate;
 
   const driveActive = smoothstep(0.720, 0.752, p);
@@ -185,11 +214,8 @@ export function stepScrollDamping(delta) {
     dt
   );
   scrollState.driveDistance += scrollState.driveSpeed * dt;
-  scrollState.wheelSpinAngle = p * 8.0 + scrollState.phase2WheelSpin + scrollState.driveDistance / 0.365;
-
-  // Keep studio/night lighting intensity variables quiet when HUD computes
-  void lightSec;
-  void sigSec;
+  scrollState.wheelSpinAngle =
+    p * 8.0 + scrollState.phase2WheelSpin + scrollState.driveDistance / 0.365;
 
   const nextStage = getStageFromProgress(p);
   if (nextStage !== scrollState.stage) {

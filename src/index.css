@@ -66,14 +66,28 @@ body,
   z-index: 1;
 }
 
+.warmup-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-color: #030407;
+  opacity: 1;
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.warmup-curtain.is-ready {
+  opacity: 0;
+}
+
 .vignette-overlay {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 86% 76% at 56% 52%, transparent 40%, rgba(2, 3, 6, 0.78) 100%),
-    linear-gradient(90deg, rgba(3, 4, 7, 0.72) 0%, rgba(3, 4, 7, 0.34) 28%, rgba(3, 4, 7, 0.08) 48%, transparent 70%);
+    radial-gradient(ellipse 86% 76% at 56% 52%, transparent 40%, rgba(2, 3, 6, 0.74) 100%),
+    linear-gradient(90deg, rgba(3, 4, 7, 0.56) 0%, rgba(3, 4, 7, 0.08) 40%, transparent 68%);
 }
 
 /* UI Overlay */
@@ -235,12 +249,10 @@ body,
   font-weight: 700;
   line-height: 0.92;
   letter-spacing: 0.04em;
-  background: radial-gradient(
-    circle at var(--mx, 50%) var(--my, 45%),
-    #ffffff 0%,
-    #dfe7f3 38%,
-    #7f91aa 100%
-  );
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 45%),
+      #ffffff 0%,
+      #dfe7f3 38%,
+      #7f91aa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -344,7 +356,6 @@ body,
 /* ACTS 02–03 — Cardless Pinned Editorial Information Sections */
 .editorial-section-block {
   max-width: 440px;
-  text-shadow: 0 2px 18px rgba(2, 4, 8, 0.85);
 }
 
 .compact-night {
@@ -808,6 +819,7 @@ body,
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -818,6 +830,7 @@ body,
   0% {
     left: -100%;
   }
+
   55%,
   100% {
     left: 120%;
@@ -828,21 +841,27 @@ body,
   .brand-word-hero {
     gap: 1.15rem;
   }
+
   .brand-glyph {
     font-size: clamp(3.6rem, 20vw, 6.2rem);
   }
+
   .stage-headline {
     font-size: clamp(1.65rem, 7.2vw, 2.35rem);
   }
+
   .editorial-section-block {
     max-width: 100%;
   }
+
   .editorial-copy {
     font-size: 0.82rem;
   }
+
   .chapter-act-label {
     display: none;
   }
+
   .menu-nav {
     grid-template-columns: 1fr;
     gap: 12px;

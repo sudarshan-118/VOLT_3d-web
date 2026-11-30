@@ -70,11 +70,12 @@ export default function AeroStreams() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const target = scrollState.aeroActive;
-    revealRef.current = THREE.MathUtils.damp(revealRef.current, target, 5.5, dt);
+    const isWarm = scrollState.warmupActive;
+    const target = isWarm ? 0.04 : scrollState.aeroActive;
+    revealRef.current = isWarm ? 0.04 : THREE.MathUtils.damp(revealRef.current, target, 5.5, dt);
 
     const r = revealRef.current;
-    const visible = r > 0.005;
+    const visible = isWarm || r > 0.005;
     if (groupRef.current) groupRef.current.visible = visible;
 
     if (visible && matRef.current) {

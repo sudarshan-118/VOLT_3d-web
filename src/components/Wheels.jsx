@@ -150,45 +150,42 @@ export default function Wheels() {
     const caliper = createCaliperGeometry();
 
     const tireMat = new THREE.MeshStandardMaterial({
-      color: '#191c22',
+      color: '#1d2129',
       roughness: 0.84,
-      metalness: 0.06,
+      metalness: 0.08,
     });
 
     const alloyMat = new THREE.MeshPhysicalMaterial({
-      color: '#a7b3c4',
+      color: '#bcc8da',
       metalness: 0.92,
-      roughness: 0.2,
-      clearcoat: 0.72,
+      roughness: 0.22,
+      clearcoat: 0.65,
       clearcoatRoughness: 0.1,
+      envMapIntensity: 1.8,
     });
 
-    const darkInsertMat = new THREE.MeshPhysicalMaterial({
-      color: '#252d3a',
-      metalness: 0.82,
-      roughness: 0.3,
-      clearcoat: 0.55,
+    const darkInsertMat = new THREE.MeshStandardMaterial({
+      color: '#2d3748',
+      metalness: 0.78,
+      roughness: 0.32,
+      envMapIntensity: 1.4,
     });
 
     const rotorMat = new THREE.MeshStandardMaterial({
-      color: '#838d9c',
+      color: '#96a2b4',
       metalness: 0.88,
-      roughness: 0.3,
+      roughness: 0.28,
     });
 
-    const caliperMat = new THREE.MeshPhysicalMaterial({
-      color: '#c8a56a',
+    const caliperMat = new THREE.MeshStandardMaterial({
+      color: '#d4ae6c',
       metalness: 0.84,
-      roughness: 0.24,
-      clearcoat: 0.8,
+      roughness: 0.26,
     });
 
-    const centerAccentMat = new THREE.MeshStandardMaterial({
-      color: '#7cc4ff',
-      emissive: '#38bdf8',
-      emissiveIntensity: 1.4,
-      roughness: 0.2,
-      metalness: 0.5,
+    const centerAccentMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.55, 0.88, 1.0),
+      toneMapped: false,
     });
 
     return {
@@ -220,6 +217,14 @@ export default function Wheels() {
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const totalAngle = scrollState.wheelSpinAngle;
+    const finaleDim = 1 - scrollState.finaleSilence;
+    const wheelRev = scrollState.warmupActive ? 1 : scrollState.wheelReveal;
+
+    // Layer 6 reveal: gradually awaken turbine metallic highlights & hub accent
+    assets.alloyMat.envMapIntensity = (0.18 + wheelRev * 1.62) * finaleDim;
+    assets.darkInsertMat.envMapIntensity = (0.15 + wheelRev * 1.25) * finaleDim;
+    const hubMult = (0.15 + wheelRev * 1.35) * finaleDim;
+    assets.centerAccentMat.color.setRGB(0.42 * hubMult, 0.82 * hubMult, 1.0 * hubMult);
 
     spinRefs.current.forEach((group, idx) => {
       if (!group) return;
@@ -233,12 +238,12 @@ export default function Wheels() {
     blurUniforms.uTime.value = clock.getElapsedTime();
     blurUniforms.uBlur.value = THREE.MathUtils.damp(
       blurUniforms.uBlur.value,
-      Math.max(perfBlur, speedBlur) * (1 - scrollState.finaleSilence * 0.8),
+      Math.max(perfBlur, speedBlur) * finaleDim,
       5.0,
       dt
     );
     blurMatRefs.current.forEach((m) => {
-      if (m) m.visible = blurUniforms.uBlur.value > 0.02;
+      if (m) m.visible = scrollState.warmupActive || blurUniforms.uBlur.value > 0.02;
     });
   });
 

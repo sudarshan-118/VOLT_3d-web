@@ -49,6 +49,7 @@ export default function App() {
       <div ref={rootRef} className="app-root">
         <Scene />
         <div className="vignette-overlay" aria-hidden="true" />
+        <div id="volt-warmup-curtain" className="warmup-curtain" aria-hidden="true" />
         <UI />
       </div>
     </div>

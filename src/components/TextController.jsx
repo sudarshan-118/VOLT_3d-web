@@ -24,6 +24,12 @@ const BIRTH_CUES = [
   { start: 0.138, end: 0.156, index: '03', label: 'PANORAMIC GLASS & ROOFLINE' },
   { start: 0.156, end: 0.172, index: '04', label: 'FORGED TURBINE WHEEL' },
   { start: 0.172, end: 0.194, index: '05', label: 'SHOULDER & REAR QUARTER' },
+  { start: 0.068, end: 0.086, index: '01', label: 'REFLECTION SWEEP' },
+  { start: 0.086, end: 0.102, index: '02', label: 'FRONT LIGHT SIGNATURE' },
+  { start: 0.102, end: 0.122, index: '03', label: 'SILHOUETTE & RIM' },
+  { start: 0.122, end: 0.144, index: '04', label: 'SCULPTED METALLIC BODY' },
+  { start: 0.144, end: 0.164, index: '05', label: 'PANORAMIC GLASS CANOPY' },
+  { start: 0.164, end: 0.194, index: '06', label: 'TURBINE WHEELS & TAILBAR' },
 ];
 
 const INFO_SECTIONS = [
@@ -182,6 +188,7 @@ export default function TextController() {
 
       // --- ACT 01: PROGRESSIVE SILHOUETTE BIRTH MICRO-CUES ---
       const birthVis = bandEnvelope(p, 0.092, 0.106, 0.184, 0.200);
+      const birthVis = bandEnvelope(p, 0.074, 0.092, 0.184, 0.200);
       applyLayerStyle(birthRootRef.current, birthVis, (1 - birthVis) * 14, 1, 0);
       if (birthVis > 0.01 && birthNumRef.current && birthLabelRef.current) {
         let activeCue = BIRTH_CUES[0];
@@ -193,10 +200,10 @@ export default function TextController() {
       }
 
       // --- ACT 01: FULL HERO MOMENT (0.192 .. 0.254) ---
-      const heroEnv = bandEnvelope(p, 0.192, 0.208, 0.238, 0.254);
+      const heroEnv = bandEnvelope(p, 0.192, 0.210, 0.238, 0.254);
       applyLayerStyle(heroRef.current, heroEnv, (1 - heroEnv) * 22, 0.98 + heroEnv * 0.02, (1 - heroEnv) * 4);
       if (heroEnv > 0.01) {
-        const specRoll = smoothstep(0.192, 0.214, p);
+        const specRoll = smoothstep(0.196, 0.228, p);
         if (heroRangeRef.current) heroRangeRef.current.textContent = `${Math.round(specRoll * 520)} KM`;
         if (heroAccelRef.current) heroAccelRef.current.textContent = `${(specRoll * 3.2).toFixed(1)} SEC`;
       }
@@ -225,11 +232,11 @@ export default function TextController() {
           }
 
           if (sec.metric?.type === 'accel' && perfCounterRef.current) {
-            const val = (state.metricRoll * 3.2).toFixed(1);
+            const val = (state.readHold * 3.2).toFixed(1);
             perfCounterRef.current.textContent = `${val} SEC`;
           }
           if (sec.metric?.type === 'voltage' && voltCounterRef.current) {
-            const val = Math.round(state.metricRoll * 800);
+            const val = Math.round(state.readHold * 800);
             voltCounterRef.current.textContent = `${val}V`;
           }
 
@@ -287,7 +294,7 @@ export default function TextController() {
       applyLayerStyle(nightCraftRef.current, craftOp, (1 - craftOp) * 22, 1, (1 - craftOp) * 4);
 
       // --- ACT 05: MANHATTAN FULL REVEAL & FULL SPEED ---
-      const fullNightOp = bandEnvelope(p, 0.870, 0.880, 0.892, 0.903);
+      const fullNightOp = bandEnvelope(p, 0.870, 0.884, 0.896, 0.912);
       applyLayerStyle(fullNightRef.current, fullNightOp, (1 - fullNightOp) * 24, 1, (1 - fullNightOp) * 4);
 
       const speedOp = bandEnvelope(p, 0.926, 0.938, 0.956, 0.966);

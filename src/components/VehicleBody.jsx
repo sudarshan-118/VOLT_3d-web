@@ -67,8 +67,8 @@ function sampleBodyProfile(z) {
  * with sculpted wheel-arch recesses, fender flares, and plan-view nose/tail sweep.
  */
 function createBodyShellGeometry() {
-  const nz = 168;
-  const nv = 64;
+  const nz = 128;
+  const nv = 48;
   const zFront = 2.38;
   const zRear = -2.42;
 
@@ -570,113 +570,97 @@ export default function VehicleBody() {
   }, []);
 
   const materials = useMemo(() => {
-    // Rich deep gunmetal / graphite metallic automotive finish (avoids pure black crush)
+    // Rich deep titanium-graphite metallic automotive finish for clear metal separation
     const paint = new THREE.MeshPhysicalMaterial({
-      color: '#384454',
-      metalness: 0.84,
-      roughness: 0.24,
+      color: '#4e5d73',
+      metalness: 0.88,
+      roughness: 0.27,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      reflectivity: 1.0,
-      envMapIntensity: 1.55,
-    });
-
-    // Smoked dark slate glass with clear reflections & subtle cabin visibility
-    const glass = new THREE.MeshPhysicalMaterial({
-      color: '#111a28',
-      metalness: 0.14,
-      roughness: 0.065,
-      clearcoat: 0.8,
       clearcoatRoughness: 0.08,
-      transmission: 0.25,
-      transparent: true,
-      opacity: 0.84,
-      ior: 1.5,
-      reflectivity: 0.86,
-      envMapIntensity: 1.08,
+      reflectivity: 1.0,
+      envMapIntensity: 1.95,
     });
 
-    // Graphite forged carbon aero trim (splitter, skirts, diffuser, arch lips)
-    const carbon = new THREE.MeshPhysicalMaterial({
-      color: '#1b222c',
-      metalness: 0.56,
+    // Smoked dark steel glass catching crisp environmental reflections (no double-pass transmission RTT)
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: '#1f2d40',
+      metalness: 0.2,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      transparent: true,
+      opacity: 0.64,
+      depthWrite: false,
+      ior: 1.5,
+      reflectivity: 0.96,
+      envMapIntensity: 2.1,
+    });
+
+    // Forged satin graphite carbon aero trim (lightweight PBR without double-clearcoat overhead)
+    const carbon = new THREE.MeshStandardMaterial({
+      color: '#283242',
+      metalness: 0.65,
       roughness: 0.34,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.45,
     });
 
     // Dark matte charcoal wheel-well liner
     const matteBlack = new THREE.MeshStandardMaterial({
-      color: '#0a0d12',
-      roughness: 0.9,
-      metalness: 0.06,
+      color: '#0e131b',
+      roughness: 0.88,
+      metalness: 0.08,
       side: THREE.DoubleSide,
     });
 
     const chromeReflector = new THREE.MeshStandardMaterial({
-      color: '#b8c3d4',
+      color: '#c4cfdf',
       metalness: 0.96,
-      roughness: 0.12,
+      roughness: 0.14,
     });
 
-    // Dark charcoal cabin seats & cockpit trim (discoverable through glass)
+    // Dark charcoal cabin seats & cockpit trim (discoverable behind smoked glass)
     const interiorSeat = new THREE.MeshStandardMaterial({
-      color: '#1d2430',
-      roughness: 0.82,
-      metalness: 0.08,
+      color: '#232c3b',
+      roughness: 0.8,
+      metalness: 0.1,
     });
 
     const interiorDash = new THREE.MeshStandardMaterial({
-      color: '#252e3d',
-      roughness: 0.62,
-      metalness: 0.28,
+      color: '#2c3749',
+      roughness: 0.58,
+      metalness: 0.3,
     });
 
-    // Warm-neutral white headlights with controlled emission
-    const headlight = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      emissive: '#f5efe6',
-      emissiveIntensity: 0,
-      roughness: 0.1,
+    // Lightweight HDR Basic LEDs (zero PBR light-loop compilation overhead)
+    const headlight = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0, 0, 0),
       toneMapped: false,
     });
 
     // Sequential 4-cell Matrix LED materials for progressive optical ignition
     const matrixCells = [0, 1, 2, 3].map(
       () =>
-        new THREE.MeshStandardMaterial({
-          color: '#ffffff',
-          emissive: '#faf4eb',
-          emissiveIntensity: 0,
-          roughness: 0.08,
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0, 0, 0),
           toneMapped: false,
         })
     );
 
-    const accentLight = new THREE.MeshStandardMaterial({
-      color: '#9ad4ff',
-      emissive: '#4cb5ff',
-      emissiveIntensity: 0,
-      roughness: 0.1,
+    const accentLight = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0, 0, 0),
       toneMapped: false,
     });
 
-    const taillight = new THREE.MeshStandardMaterial({
-      color: '#ff334b',
-      emissive: '#ff1532',
-      emissiveIntensity: 0,
-      roughness: 0.12,
+    const taillight = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0, 0, 0),
       toneMapped: false,
     });
 
-    // 7 center-outward ruby OLED segment rings (14 fins) for animated signature wake
+    // 7 center-outward ruby OLED segment rings (14 fins)
     const tailRings = [0, 1, 2, 3, 4, 5, 6].map(
       () =>
-        new THREE.MeshStandardMaterial({
-          color: '#ff334b',
-          emissive: '#ff1532',
-          emissiveIntensity: 0,
-          roughness: 0.12,
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(0, 0, 0),
           toneMapped: false,
         })
     );
@@ -713,55 +697,46 @@ export default function VehicleBody() {
     );
     const nightHead = scrollState.cityReveal;
 
-    const targetDrl =
-      (scrollState.headlightIgnition * 3.5 + nightHead * 1.1 + headFeatureBoost * 2.2) * finaleDim;
-    materials.headlight.emissiveIntensity = THREE.MathUtils.damp(
-      materials.headlight.emissiveIntensity,
-      targetDrl,
-      6.0,
-      dt
-    );
+    // 7-Layer Spawn Material Modulation (Warm-up uses max visibility cleanly invisible at scale 0.0001)
+    const isWarm = scrollState.warmupActive;
+    const bodyReveal = isWarm ? 1 : scrollState.bodyMetalReveal;
+    const glassRev = isWarm ? 1 : scrollState.glassReveal;
 
-    materials.accentLight.emissiveIntensity = THREE.MathUtils.damp(
-      materials.accentLight.emissiveIntensity,
-      Math.max(scrollState.headlightIgnition * 1.8, cabinFeature * 2.2) * finaleDim,
-      6.0,
-      dt
-    );
+    materials.paint.envMapIntensity = THREE.MathUtils.lerp(0.24, 1.95, bodyReveal) * finaleDim;
+    materials.carbon.envMapIntensity = THREE.MathUtils.lerp(0.2, 1.4, bodyReveal) * finaleDim;
+    materials.glass.opacity = (0.14 + 0.50 * glassRev) * finaleDim;
+    materials.glass.envMapIntensity = THREE.MathUtils.lerp(0.35, 2.1, glassRev) * finaleDim;
 
-    // Individual Matrix LED projector sequence (cells 0 -> 3)
+    // Warm-neutral white headlights & sequential Matrix chips
+    const headMult =
+      (scrollState.headlightIgnition * 2.8 + nightHead * 1.1 + headFeatureBoost * 2.1) * finaleDim;
+    materials.headlight.color.setRGB(0.96 * headMult, 0.94 * headMult, 0.90 * headMult);
+
+    const accentMult =
+      Math.max(scrollState.headlightIgnition * 1.6, cabinFeature * 2.0) * finaleDim;
+    materials.accentLight.color.setRGB(0.45 * accentMult, 0.78 * accentMult, 1.0 * accentMult);
+
     const mProg = scrollState.matrixProgress;
-    const matrixPeak = (1.6 + nightHead * 2.4 + headFeatureBoost * 3.8) * finaleDim;
+    const matrixPeak = (1.6 + nightHead * 2.2 + headFeatureBoost * 3.4) * finaleDim;
     materials.matrixCells.forEach((mat, idx) => {
       const cellReveal = smoothstep(idx * 0.21, idx * 0.21 + 0.26, mProg);
-      mat.emissiveIntensity = THREE.MathUtils.damp(
-        mat.emissiveIntensity,
-        matrixPeak * cellReveal,
-        7.0,
-        dt
-      );
+      const val = matrixPeak * cellReveal;
+      mat.color.setRGB(0.98 * val, 0.95 * val, 0.90 * val);
     });
 
-    // Full-width ruby tailbar + 7 center-outward OLED fin segments
-    const targetTail =
-      (scrollState.taillightIgnition * 2.9 + nightHead * 0.8 + tailFeatureBoost * 3.4) * finaleDim;
-    materials.taillight.emissiveIntensity = THREE.MathUtils.damp(
-      materials.taillight.emissiveIntensity,
-      targetTail * smoothstep(0.45, 0.95, scrollState.tailSegmentProgress),
-      6.0,
-      dt
-    );
+    // Ruby red tailbar + 7 center-outward OLED fin segments
+    const tailMult =
+      (scrollState.taillightIgnition * 2.4 + nightHead * 0.8 + tailFeatureBoost * 3.0) *
+      smoothstep(0.45, 0.95, scrollState.tailSegmentProgress) *
+      finaleDim;
+    materials.taillight.color.setRGB(1.0 * tailMult, 0.08 * tailMult, 0.2 * tailMult);
 
     const tProg = scrollState.tailSegmentProgress;
-    const finPeak = (2.8 + nightHead * 0.8 + tailFeatureBoost * 4.2) * finaleDim;
+    const finPeak = (2.4 + nightHead * 0.8 + tailFeatureBoost * 3.8) * finaleDim;
     materials.tailRings.forEach((mat, rIdx) => {
       const finReveal = smoothstep(rIdx * 0.11, rIdx * 0.11 + 0.22, tProg);
-      mat.emissiveIntensity = THREE.MathUtils.damp(
-        mat.emissiveIntensity,
-        finPeak * finReveal,
-        8.0,
-        dt
-      );
+      const val = finPeak * finReveal;
+      mat.color.setRGB(1.0 * val, 0.08 * val, 0.2 * val);
     });
 
     const beamSectionSeq = headFeatureBoost * smoothstep(0.468, 0.492, p);
@@ -779,7 +754,7 @@ export default function VehicleBody() {
     if (beamConeMatRef.current) {
       beamConeMatRef.current.uniforms.uOpacity.value = THREE.MathUtils.damp(
         beamConeMatRef.current.uniforms.uOpacity.value,
-        (beamDrive * 0.068 + beamSectionSeq * 0.055) * finaleDim,
+        (beamDrive * 0.072 + beamSectionSeq * 0.055 + scrollState.headlightIgnition * 0.015) * finaleDim,
         5.5,
         dt
       );
@@ -788,7 +763,7 @@ export default function VehicleBody() {
     if (cabinLightRef.current) {
       cabinLightRef.current.intensity = THREE.MathUtils.damp(
         cabinLightRef.current.intensity,
-        (0.42 * scrollState.vehicleEnvIntensity + cabinFeature * 2.8) * finaleDim,
+        (0.55 * glassRev + cabinFeature * 2.8) * finaleDim,
         5.5,
         dt
       );
@@ -797,7 +772,7 @@ export default function VehicleBody() {
     if (rearLightRef.current) {
       rearLightRef.current.intensity = THREE.MathUtils.damp(
         rearLightRef.current.intensity,
-        (0.45 * scrollState.taillightIgnition + nightHead * 2.2 + tailFeatureBoost * 5.0) * finaleDim,
+        (0.55 * scrollState.taillightIgnition + nightHead * 2.2 + tailFeatureBoost * 5.0) * finaleDim,
         5.5,
         dt
       );
@@ -999,14 +974,7 @@ export default function VehicleBody() {
         <boxGeometry args={[0.18, 0.007, 0.014]} />
       </mesh>
 
-      {/* Subtle ambient nose floor glow + Night Drive forward headlight road beam */}
-      <pointLight
-        position={[0, 0.38, 2.75]}
-        intensity={1.9}
-        distance={5.2}
-        decay={2}
-        color="#cbe4ff"
-      />
+      {/* Night Drive forward headlight road beam */}
       <primitive object={headTargetObj} />
       <spotLight
         ref={beamLightRef}
