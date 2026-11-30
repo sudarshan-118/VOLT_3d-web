@@ -232,9 +232,9 @@ function ProductionGLBVehicle({ url }) {
     });
 
     const tailGain =
-      (scrollState.taillightIgnition * 2.4 + nightHead * 0.8 + tailFeatureBoost * 2.8) * finaleDim;
+      (scrollState.taillightIgnition * 2.2 + nightHead * 0.75 + tailFeatureBoost * 2.6) * finaleDim;
     taillightMatsRef.current.forEach((m) => {
-      m.color.setRGB(1.0 * tailGain, 0.08 * tailGain, 0.2 * tailGain);
+      m.color.setRGB(1.0 * tailGain, 0.025 * tailGain, 0.045 * tailGain);
     });
 
     const beamDrive =

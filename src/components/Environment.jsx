@@ -192,6 +192,7 @@ export default function Environment() {
   const skyDomeMatRef = useRef();
   const floorColorObj = useMemo(() => new THREE.Color('#0f1724'), []);
 
+  const brandVoidBg = useMemo(() => new THREE.Color('#030407'), []);
   const studioBg = useMemo(() => new THREE.Color('#060b16'), []);
   const nightBg = useMemo(() => new THREE.Color('#0c1526'), []);
   const finaleBg = useMemo(() => new THREE.Color('#030407'), []);
@@ -206,16 +207,18 @@ export default function Environment() {
     const rev = scrollState.cityReveal;
     const blackout = scrollState.cityBlackout;
     const silence = scrollState.finaleSilence;
-    const studioStage = smoothstep(0.068, 0.195, p);
+    const studioStage = smoothstep(0.074, 0.195, p);
 
     if (bgRef.current) {
-      workBg.lerpColors(studioBg, nightBg, rev);
+      workBg.lerpColors(brandVoidBg, studioBg, studioStage);
+      workBg.lerp(nightBg, rev);
       workBg.lerp(finaleBg, Math.max(blackout * 0.9, silence));
       bgRef.current.copy(workBg);
     }
 
     if (fogRef.current) {
-      workFog.lerpColors(studioFog, nightFog, rev);
+      workFog.lerpColors(brandVoidBg, studioFog, studioStage);
+      workFog.lerp(nightFog, rev);
       workFog.lerp(finaleBg, Math.max(blackout * 0.9, silence));
       fogRef.current.color.copy(workFog);
       fogRef.current.near = THREE.MathUtils.lerp(11.0, 24.0, rev) * (1 - silence * 0.55);
@@ -237,16 +240,16 @@ export default function Environment() {
     }
 
     if (floorMatRef.current) {
-      const floorFade = Math.max(0.18, studioStage) * (1 - blackout * 0.85) * (1 - silence * 0.88);
-      floorMatRef.current.roughness = THREE.MathUtils.lerp(0.74, 0.50, rev);
+      const floorFade = studioStage * (1 - blackout * 0.85) * (1 - silence * 0.88);
+      floorMatRef.current.roughness = THREE.MathUtils.lerp(0.78, 0.52, rev);
       floorMatRef.current.color.copy(floorColorObj).multiplyScalar(floorFade);
     }
   });
 
   return (
     <>
-      <color ref={bgRef} attach="background" args={['#060b16']} />
-      <fog ref={fogRef} attach="fog" args={['#0b1526', 11, 32]} />
+      <color ref={bgRef} attach="background" args={['#030407']} />
+      <fog ref={fogRef} attach="fog" args={['#030407', 11, 32]} />
 
       {/* Continuous subtle vertical atmospheric gradient cyclorama for crisp figure-ground separation */}
       <mesh scale={[220, 220, 220]} frustumCulled={false}>
@@ -389,17 +392,17 @@ export default function Environment() {
         <circleGeometry args={[260, 72]} />
         <MeshReflectorMaterial
           ref={floorMatRef}
-          blur={[280, 90]}
+          blur={[360, 120]}
           resolution={256}
           mixBlur={1}
           mixStrength={26}
-          roughness={0.74}
+          roughness={0.78}
           depthScale={1.05}
           minDepthThreshold={0.4}
           maxDepthThreshold={1.35}
           color="#0f1724"
           metalness={0.56}
-          mirror={0.44}
+          mirror={0.42}
         />
       </mesh>
 

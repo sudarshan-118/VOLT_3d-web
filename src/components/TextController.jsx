@@ -187,7 +187,6 @@ export default function TextController() {
       }
 
       // --- ACT 01: PROGRESSIVE SILHOUETTE BIRTH MICRO-CUES ---
-      const birthVis = bandEnvelope(p, 0.092, 0.106, 0.184, 0.200);
       const birthVis = bandEnvelope(p, 0.074, 0.092, 0.184, 0.200);
       applyLayerStyle(birthRootRef.current, birthVis, (1 - birthVis) * 14, 1, 0);
       if (birthVis > 0.01 && birthNumRef.current && birthLabelRef.current) {
@@ -200,10 +199,10 @@ export default function TextController() {
       }
 
       // --- ACT 01: FULL HERO MOMENT (0.192 .. 0.254) ---
-      const heroEnv = bandEnvelope(p, 0.192, 0.210, 0.238, 0.254);
+      const heroEnv = bandEnvelope(p, 0.192, 0.208, 0.238, 0.254);
       applyLayerStyle(heroRef.current, heroEnv, (1 - heroEnv) * 22, 0.98 + heroEnv * 0.02, (1 - heroEnv) * 4);
       if (heroEnv > 0.01) {
-        const specRoll = smoothstep(0.196, 0.228, p);
+        const specRoll = smoothstep(0.192, 0.214, p);
         if (heroRangeRef.current) heroRangeRef.current.textContent = `${Math.round(specRoll * 520)} KM`;
         if (heroAccelRef.current) heroAccelRef.current.textContent = `${(specRoll * 3.2).toFixed(1)} SEC`;
       }
@@ -294,7 +293,7 @@ export default function TextController() {
       applyLayerStyle(nightCraftRef.current, craftOp, (1 - craftOp) * 22, 1, (1 - craftOp) * 4);
 
       // --- ACT 05: MANHATTAN FULL REVEAL & FULL SPEED ---
-      const fullNightOp = bandEnvelope(p, 0.870, 0.884, 0.896, 0.912);
+      const fullNightOp = bandEnvelope(p, 0.870, 0.878, 0.888, 0.896);
       applyLayerStyle(fullNightRef.current, fullNightOp, (1 - fullNightOp) * 24, 1, (1 - fullNightOp) * 4);
 
       const speedOp = bandEnvelope(p, 0.926, 0.938, 0.956, 0.966);

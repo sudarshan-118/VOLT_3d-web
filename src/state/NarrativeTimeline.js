@@ -81,7 +81,7 @@ export function evaluateSectionWindow(p, start, end) {
 
   const enter = smoothstep(0.0, 0.2, local);
   const reveal = smoothstep(0.2, 0.45, local);
-  const metricRoll = smoothstep(0.16, 0.44, local);
+  const metricRoll = smoothstep(0.10, 0.34, local);
   const readHold = smoothstep(0.32, 0.78, local);
   const secondary = smoothstep(0.74, 0.9, local);
   const exit = smoothstep(0.88, 1.0, local);

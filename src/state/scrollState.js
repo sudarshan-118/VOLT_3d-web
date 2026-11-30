@@ -121,7 +121,7 @@ export function stepScrollDamping(delta) {
   // 5. GLASS      (0.138 -> 0.172): smoked canopy catches silver overhead cyclorama highlights
   // 6. WHEELS     (0.155 -> 0.186): turbine spokes, rotors & bronze calipers illuminate
   // 7. FULL       (0.175 -> 0.205): full luxury studio balance -> Hero Moment
-  scrollState.vehicleActive = p >= 0.066;
+  scrollState.vehicleActive = p >= 0.078;
 
   scrollState.reflectionSweep = bandEnvelope(p, 0.068, 0.090, 0.184, 0.206);
   scrollState.headlightIgnition = clamp01(

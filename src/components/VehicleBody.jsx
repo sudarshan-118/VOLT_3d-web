@@ -724,19 +724,19 @@ export default function VehicleBody() {
       mat.color.setRGB(0.98 * val, 0.95 * val, 0.90 * val);
     });
 
-    // Ruby red tailbar + 7 center-outward OLED fin segments
+    // Deep ruby red tailbar + 7 center-outward OLED fin segments (avoid magenta ACES shift)
     const tailMult =
-      (scrollState.taillightIgnition * 2.4 + nightHead * 0.8 + tailFeatureBoost * 3.0) *
+      (scrollState.taillightIgnition * 2.2 + nightHead * 0.75 + tailFeatureBoost * 2.6) *
       smoothstep(0.45, 0.95, scrollState.tailSegmentProgress) *
       finaleDim;
-    materials.taillight.color.setRGB(1.0 * tailMult, 0.08 * tailMult, 0.2 * tailMult);
+    materials.taillight.color.setRGB(1.0 * tailMult, 0.025 * tailMult, 0.045 * tailMult);
 
     const tProg = scrollState.tailSegmentProgress;
-    const finPeak = (2.4 + nightHead * 0.8 + tailFeatureBoost * 3.8) * finaleDim;
+    const finPeak = (2.2 + nightHead * 0.75 + tailFeatureBoost * 3.2) * finaleDim;
     materials.tailRings.forEach((mat, rIdx) => {
       const finReveal = smoothstep(rIdx * 0.11, rIdx * 0.11 + 0.22, tProg);
       const val = finPeak * finReveal;
-      mat.color.setRGB(1.0 * val, 0.08 * val, 0.2 * val);
+      mat.color.setRGB(1.0 * val, 0.025 * val, 0.045 * val);
     });
 
     const beamSectionSeq = headFeatureBoost * smoothstep(0.468, 0.492, p);
