@@ -9,17 +9,17 @@ import { bandEnvelope, clamp01, scrollState } from '../state/scrollState';
  * content and micro-animations unfold cleanly.
  */
 const KEYFRAMES = [
-  // ACT 00 — Brand Void & Letter-to-Form Emergence
+  // ACT 00 — Brand Void & Immediate Letter-to-Form Emergence
   { t: 0.000, pos: [0.0, 1.35, 7.4], target: [0.0, 0.65, 0.0], fov: 34 },
-  { t: 0.045, pos: [1.55, 1.22, 6.4], target: [0.0, 0.58, 0.3], fov: 34 },
-  { t: 0.088, pos: [3.65, 1.08, 4.65], target: [0.10, 0.52, 1.15], fov: 33 },
+  { t: 0.020, pos: [1.55, 1.22, 6.4], target: [0.0, 0.58, 0.3], fov: 34 },
+  { t: 0.042, pos: [3.65, 1.08, 4.65], target: [0.10, 0.52, 1.15], fov: 33 },
 
   // ACT 01 — Progressive Silhouette Birth
-  { t: 0.122, pos: [2.25, 0.88, 3.65], target: [0.15, 0.52, 1.45], fov: 32 },
-  { t: 0.165, pos: [4.35, 1.06, 2.45], target: [0.08, 0.54, 0.25], fov: 34 },
+  { t: 0.064, pos: [2.25, 0.88, 3.65], target: [0.15, 0.52, 1.45], fov: 32 },
+  { t: 0.090, pos: [4.35, 1.06, 2.45], target: [0.08, 0.54, 0.25], fov: 34 },
 
   // ACT 01 — Full Hero Moment (Pinned Dwell)
-  { t: 0.202, pos: [4.48, 1.40, 5.05], target: [-0.58, 0.54, 0.08], fov: 34 },
+  { t: 0.125, pos: [4.48, 1.40, 5.05], target: [-0.58, 0.54, 0.08], fov: 34 },
   { t: 0.238, pos: [4.40, 1.38, 4.98], target: [-0.56, 0.54, 0.08], fov: 34 },
 
   // SECTION 01 — DESIGN (Enter -> Reveal -> Read Hold -> Transition)

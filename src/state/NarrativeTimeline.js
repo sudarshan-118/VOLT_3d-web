@@ -18,9 +18,9 @@ export const ACT_DEFS = [
  * reordering the journey into Brand -> Birth -> Hero -> Deep Craft -> City -> Speed -> Finale.
  */
 export const STAGES = [
-  { num: '01', id: 'brand', act: 'ACT 00', title: 'THE BRAND', start: 0.0, end: 0.115, targetProgress: 0.0, anchor3D: [0, 0.72, 0] },
-  { num: '02', id: 'birth', act: 'ACT 01', title: 'THE VEHICLE', start: 0.115, end: 0.192, targetProgress: 0.148, anchor3D: [0, 0.56, 2.2] },
-  { num: '03', id: 'hero', act: 'ACT 01', title: 'VOLT', start: 0.192, end: 0.252, targetProgress: 0.224, anchor3D: [0, 0.74, 0.3] },
+  { num: '01', id: 'brand', act: 'ACT 00', title: 'THE BRAND', start: 0.0, end: 0.048, targetProgress: 0.0, anchor3D: [0, 0.72, 0] },
+  { num: '02', id: 'birth', act: 'ACT 01', title: 'THE VEHICLE', start: 0.048, end: 0.112, targetProgress: 0.076, anchor3D: [0, 0.56, 2.2] },
+  { num: '03', id: 'hero', act: 'ACT 01', title: 'VOLT', start: 0.112, end: 0.252, targetProgress: 0.165, anchor3D: [0, 0.74, 0.3] },
   { num: '04', id: 'design', act: 'ACT 02', title: 'DESIGN', start: 0.252, end: 0.314, targetProgress: 0.286, anchor3D: [0.92, 0.82, 0.15] },
   { num: '05', id: 'aero', act: 'ACT 02', title: 'AERODYNAMICS', start: 0.314, end: 0.376, targetProgress: 0.348, anchor3D: [0.45, 0.92, 0.85] },
   { num: '06', id: 'performance', act: 'ACT 03', title: 'PERFORMANCE', start: 0.376, end: 0.438, targetProgress: 0.412, anchor3D: [0.86, 0.38, 1.44] },
@@ -42,7 +42,7 @@ export const STAGES = [
  */
 export const MENU_CHAPTERS = [
   { num: '01', title: 'THE BRAND', act: 'ORIGIN', targetProgress: 0.0, matchStages: [1] },
-  { num: '02', title: 'THE VEHICLE', act: 'ORIGIN', targetProgress: 0.224, matchStages: [2, 3] },
+  { num: '02', title: 'THE VEHICLE', act: 'ORIGIN', targetProgress: 0.165, matchStages: [2, 3] },
   { num: '03', title: 'DESIGN', act: 'FORM', targetProgress: 0.286, matchStages: [4] },
   { num: '04', title: 'AERODYNAMICS', act: 'FORM', targetProgress: 0.348, matchStages: [5] },
   { num: '05', title: 'PERFORMANCE', act: 'TECH', targetProgress: 0.412, matchStages: [6] },

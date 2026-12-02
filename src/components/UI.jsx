@@ -29,16 +29,16 @@ export default function UI() {
 
       // Top-left VOLT header mark stays hidden during Act 00 fullscreen brand opening
       if (headerBrandRef.current) {
-        const headerIn = smoothstep(0.185, 0.215, p) * (1 - smoothstep(0.968, 0.988, p));
+        const headerIn = smoothstep(0.108, 0.134, p) * (1 - smoothstep(0.968, 0.988, p));
         headerBrandRef.current.style.opacity = headerIn.toFixed(3);
         headerBrandRef.current.style.transform = `translate3d(0, ${(1 - headerIn) * -8}px, 0)`;
         headerBrandRef.current.style.pointerEvents = headerIn > 0.3 ? 'auto' : 'none';
       }
 
       if (scrollCueRef.current) {
-        const cueFadeOut = clamp01(1 - smoothstep(0.008, 0.036, p));
+        const cueFadeOut = clamp01(1 - smoothstep(0.002, 0.018, p));
         const endHide = 1 - smoothstep(0.955, 0.980, p);
-        const cueOp = p < 0.05 ? cueFadeOut : 0.34 * endHide;
+        const cueOp = p < 0.025 ? cueFadeOut : 0.34 * endHide;
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
         scrollCueRef.current.style.transform = `translate3d(0, ${(1 - Math.max(cueFadeOut, 0.5)) * 8}px, 0)`;
       }

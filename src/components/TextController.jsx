@@ -19,17 +19,12 @@ function applyLayerStyle(el, opacity, yOffset = 0, scale = 1, blurPx = 0, intera
 }
 
 const BIRTH_CUES = [
-  { start: 0.095, end: 0.118, index: '01', label: 'FRONT LIGHT SIGNATURE' },
-  { start: 0.118, end: 0.138, index: '02', label: 'AERODYNAMIC HOOD' },
-  { start: 0.138, end: 0.156, index: '03', label: 'PANORAMIC GLASS & ROOFLINE' },
-  { start: 0.156, end: 0.172, index: '04', label: 'FORGED TURBINE WHEEL' },
-  { start: 0.172, end: 0.194, index: '05', label: 'SHOULDER & REAR QUARTER' },
-  { start: 0.068, end: 0.086, index: '01', label: 'REFLECTION SWEEP' },
-  { start: 0.086, end: 0.102, index: '02', label: 'FRONT LIGHT SIGNATURE' },
-  { start: 0.102, end: 0.122, index: '03', label: 'SILHOUETTE & RIM' },
-  { start: 0.122, end: 0.144, index: '04', label: 'SCULPTED METALLIC BODY' },
-  { start: 0.144, end: 0.164, index: '05', label: 'PANORAMIC GLASS CANOPY' },
-  { start: 0.164, end: 0.194, index: '06', label: 'TURBINE WHEELS & TAILBAR' },
+  { start: 0.032, end: 0.046, index: '01', label: 'REFLECTION SWEEP' },
+  { start: 0.046, end: 0.058, index: '02', label: 'FRONT LIGHT SIGNATURE' },
+  { start: 0.058, end: 0.072, index: '03', label: 'SILHOUETTE & RIM' },
+  { start: 0.072, end: 0.084, index: '04', label: 'SCULPTED METALLIC BODY' },
+  { start: 0.084, end: 0.096, index: '05', label: 'PANORAMIC GLASS CANOPY' },
+  { start: 0.096, end: 0.112, index: '06', label: 'TURBINE WHEELS & TAILBAR' },
 ];
 
 const INFO_SECTIONS = [
@@ -168,7 +163,7 @@ export default function TextController() {
           // T -> roofline cantrail & rear bar
           { tx: 16 * split, ty: -7 * split, tz: -75 * split, rx: -18 * split, ry: 16 * split, sx: 1 + 0.22 * split, sy: 1 - 0.16 * split },
         ];
-        const letterBlur = smoothstep(0.046, 0.112, p) * 9.0;
+        const letterBlur = smoothstep(0.022, 0.064, p) * 9.0;
 
         letterRefs.current.forEach((el, idx) => {
           if (!el) return;
@@ -181,13 +176,13 @@ export default function TextController() {
         });
 
         if (brandSubRef.current) {
-          const hintOp = clamp01(1 - smoothstep(0.014, 0.045, p)) * 0.48;
+          const hintOp = clamp01(1 - smoothstep(0.002, 0.018, p)) * 0.48;
           brandSubRef.current.style.opacity = hintOp.toFixed(3);
         }
       }
 
       // --- ACT 01: PROGRESSIVE SILHOUETTE BIRTH MICRO-CUES ---
-      const birthVis = bandEnvelope(p, 0.074, 0.092, 0.184, 0.200);
+      const birthVis = bandEnvelope(p, 0.032, 0.044, 0.100, 0.114);
       applyLayerStyle(birthRootRef.current, birthVis, (1 - birthVis) * 14, 1, 0);
       if (birthVis > 0.01 && birthNumRef.current && birthLabelRef.current) {
         let activeCue = BIRTH_CUES[0];
@@ -198,11 +193,11 @@ export default function TextController() {
         birthLabelRef.current.textContent = activeCue.label;
       }
 
-      // --- ACT 01: FULL HERO MOMENT (0.192 .. 0.254) ---
-      const heroEnv = bandEnvelope(p, 0.192, 0.208, 0.238, 0.254);
+      // --- ACT 01: FULL HERO MOMENT (0.112 .. 0.252) ---
+      const heroEnv = bandEnvelope(p, 0.112, 0.130, 0.236, 0.252);
       applyLayerStyle(heroRef.current, heroEnv, (1 - heroEnv) * 22, 0.98 + heroEnv * 0.02, (1 - heroEnv) * 4);
       if (heroEnv > 0.01) {
-        const specRoll = smoothstep(0.192, 0.214, p);
+        const specRoll = smoothstep(0.112, 0.140, p);
         if (heroRangeRef.current) heroRangeRef.current.textContent = `${Math.round(specRoll * 520)} KM`;
         if (heroAccelRef.current) heroAccelRef.current.textContent = `${(specRoll * 3.2).toFixed(1)} SEC`;
       }

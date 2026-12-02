@@ -207,7 +207,7 @@ export default function Environment() {
     const rev = scrollState.cityReveal;
     const blackout = scrollState.cityBlackout;
     const silence = scrollState.finaleSilence;
-    const studioStage = smoothstep(0.074, 0.195, p);
+    const studioStage = smoothstep(0.032, 0.112, p);
 
     if (bgRef.current) {
       workBg.lerpColors(brandVoidBg, studioBg, studioStage);

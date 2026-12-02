@@ -112,14 +112,14 @@ export default function BrandTransform() {
     const t = clock.getElapsedTime();
 
     const isWarm = scrollState.warmupActive;
-    const active = isWarm || (p >= 0.044 && p <= 0.145);
+    const active = isWarm || (p >= 0.012 && p <= 0.088);
     if (groupRef.current) {
       groupRef.current.visible = active;
     }
     if (!active) return;
 
-    const fadeOut = 1 - smoothstep(0.106, 0.136, p);
-    const spreadOut = 1 - smoothstep(0.046, 0.098, p);
+    const fadeOut = 1 - smoothstep(0.056, 0.082, p);
+    const spreadOut = 1 - smoothstep(0.014, 0.052, p);
 
     letterCurves.forEach((group, idx) => {
       const mat = matRefs.current[idx];
@@ -130,9 +130,9 @@ export default function BrandTransform() {
         mat.uniforms.uSpread.value = 0.5;
         return;
       }
-      const drawStart = 0.046 + group.startDelay * 0.07;
-      const draw = smoothstep(drawStart, drawStart + 0.04, p);
-      const opacity = clamp01(smoothstep(0.044, 0.064, p) * fadeOut);
+      const drawStart = 0.014 + group.startDelay * 0.04;
+      const draw = smoothstep(drawStart, drawStart + 0.026, p);
+      const opacity = clamp01(smoothstep(0.012, 0.026, p) * fadeOut);
 
       mat.uniforms.uTime.value = t;
       mat.uniforms.uDraw.value = THREE.MathUtils.damp(mat.uniforms.uDraw.value, draw, 7.0, dt);
