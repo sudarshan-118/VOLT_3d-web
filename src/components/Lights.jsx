@@ -1,9 +1,11 @@
 import React, { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { scrollState } from '../state/scrollState';
 
 export default function Lights() {
+  const { size } = useThree();
+  const shadowSize = size.width <= 768 ? 512 : 1024;
   const keyLightRef = useRef();
   const rimLightRef = useRef();
   const topLightRef = useRef();
@@ -143,8 +145,8 @@ export default function Lights() {
         decay={1.5}
         color="#f4f8ff"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
         shadow-bias={-0.0002}
       />
 

@@ -838,34 +838,277 @@ body,
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    touch-action: pan-y;
+    overscroll-behavior-y: none;
+    overflow-x: clip;
+  }
+
+  .scroll-track {
+    height: 2200vh;
+  }
+
+  .app-root {
+    height: 100vh;
+    height: 100dvh;
+    pointer-events: none !important;
+    touch-action: pan-y !important;
+  }
+
+  .canvas-wrapper,
+  .canvas-wrapper * {
+    pointer-events: none !important;
+    touch-action: pan-y !important;
+  }
+
+  .brand-wordmark,
+  .menu-trigger,
+  .explore-cta,
+  .menu-drawer.is-open {
+    pointer-events: auto !important;
+  }
+
+  .menu-drawer.is-open,
+  .menu-nav {
+    touch-action: pan-y !important;
+  }
+
+  .vignette-overlay {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(3, 4, 7, 0.72) 0%,
+        rgba(3, 4, 7, 0.42) 28%,
+        rgba(3, 4, 7, 0.05) 52%,
+        rgba(3, 4, 7, 0.56) 100%
+      ),
+      radial-gradient(ellipse 92% 70% at 50% 58%, transparent 38%, rgba(2, 3, 6, 0.65) 100%);
+  }
+
+  .ui-overlay {
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(18px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(18px, env(safe-area-inset-left));
+  }
+
+  .brand-wordmark {
+    font-size: 0.92rem;
+    letter-spacing: 0.34em;
+    gap: 8px;
+  }
+
+  .menu-trigger {
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    gap: 10px;
+    padding: 10px 0;
+    min-height: 44px;
+  }
+
   .brand-word-hero {
-    gap: 1.15rem;
+    gap: 1.05rem;
   }
 
   .brand-glyph {
-    font-size: clamp(3.6rem, 20vw, 6.2rem);
+    font-size: clamp(3.4rem, 19vw, 5.6rem);
   }
 
-  .stage-headline {
-    font-size: clamp(1.65rem, 7.2vw, 2.35rem);
+  .brand-sub-cue {
+    font-size: 0.62rem;
+    letter-spacing: 0.32em;
   }
 
-  .editorial-section-block {
+  .stage-layer-upper {
+    padding-top: 10px;
+  }
+
+  .stage-layer-lower {
+    padding-bottom: 14px;
+  }
+
+  .hero-integrated-title {
+    font-size: clamp(1.75rem, 8.5vw, 2.55rem);
+  }
+
+  .hero-manifesto {
+    margin-top: 8px;
+    font-size: 0.64rem;
+    letter-spacing: 0.24em;
+  }
+
+  .final-specs {
+    margin-top: 10px;
+    gap: 8px 10px;
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+  }
+
+  .editorial-section-block,
+  .compact-night {
     max-width: 100%;
   }
 
+  .section-meta-row {
+    gap: 10px;
+  }
+
+  .stage-eyebrow {
+    font-size: 0.62rem;
+    letter-spacing: 0.24em;
+    gap: 8px;
+  }
+
+  .stage-eyebrow::before {
+    width: 14px;
+  }
+
+  .section-phase-tag {
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+  }
+
+  .section-rule-track {
+    margin: 8px 0 11px;
+  }
+
+  .stage-headline {
+    font-size: clamp(1.48rem, 6.8vw, 2.15rem);
+    line-height: 1.05;
+  }
+
   .editorial-copy {
-    font-size: 0.82rem;
+    margin-top: 9px;
+    font-size: 0.78rem;
+    line-height: 1.46;
+    max-width: 38ch;
+    color: rgba(244, 246, 250, 0.8);
+  }
+
+  .editorial-metric-row {
+    margin-top: 12px;
+    gap: 20px;
+  }
+
+  .metric-num {
+    font-size: clamp(1.55rem, 6.8vw, 2.25rem);
+  }
+
+  .metric-caption {
+    font-size: 0.58rem;
+    letter-spacing: 0.22em;
+  }
+
+  .spec-descriptor-row {
+    margin-top: 11px;
+    gap: 6px 14px;
+  }
+
+  .spec-descriptor {
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    padding-left: 8px;
+  }
+
+  .section-dwell-track {
+    margin-top: 12px;
+    width: 72px;
+  }
+
+  .city-headline {
+    font-size: clamp(1.65rem, 7.6vw, 2.45rem);
+  }
+
+  .finale-volt-mark {
+    font-size: clamp(2.1rem, 11vw, 3.2rem);
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    margin-bottom: 12px;
+  }
+
+  .finale-tagline {
+    font-size: clamp(1.1rem, 4.8vw, 1.55rem);
+  }
+
+  .finale-manifesto-copy {
+    margin-top: 14px;
+    font-size: 0.64rem;
+    letter-spacing: 0.24em;
+  }
+
+  .explore-cta {
+    margin-top: 22px;
+    min-height: 44px;
+  }
+
+  .scroll-cue {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    gap: 10px;
+  }
+
+  .scroll-line {
+    width: 22px;
   }
 
   .chapter-act-label {
     display: none;
   }
 
+  .chapter-progress-track {
+    width: 42px;
+  }
+
+  .chapter-index {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+  }
+
+  .menu-drawer {
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+
   .menu-nav {
     grid-template-columns: 1fr;
-    gap: 12px;
-    max-height: 62vh;
+    gap: 6px;
+    max-height: 64dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+  }
+
+  .menu-nav-item {
+    font-size: 1.02rem;
+    min-height: 44px;
+    padding: 6px 0;
+  }
+
+  .menu-drawer-footer {
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+  }
+}
+
+@media (pointer: coarse) {
+  .app-root,
+  .canvas-wrapper,
+  .canvas-wrapper * {
+    pointer-events: none !important;
+    touch-action: pan-y !important;
+  }
+
+  .brand-wordmark,
+  .menu-trigger,
+  .explore-cta,
+  .menu-drawer.is-open {
+    pointer-events: auto !important;
   }
 }

@@ -159,14 +159,23 @@ export default function CameraController() {
     POS_CURVE.getPoint(u, splinePosRef.current);
     TARGET_CURVE.getPoint(u, splineTargetRef.current);
 
-    // Pull camera cleanly outward on portrait viewports to preserve car silhouettes
+    // Pull camera cleanly outward, widen vertical FOV, and shift subject vertically on portrait viewports
     const aspect = size.width / Math.max(1, size.height);
+    const narrow = aspect < 1.0 ? THREE.MathUtils.clamp((1.0 - aspect) / 0.56, 0, 1) : 0;
     if (aspect < 1.0) {
-      const pullFactor = THREE.MathUtils.clamp(1.18 / Math.max(aspect, 0.52), 1.1, 1.55);
+      const pullFactor = THREE.MathUtils.clamp(1.26 / Math.max(aspect, 0.48), 1.15, 1.88);
       radialOffsetRef.current
         .subVectors(splinePosRef.current, splineTargetRef.current)
         .multiplyScalar(pullFactor);
       splinePosRef.current.copy(splineTargetRef.current).add(radialOffsetRef.current);
+
+      // Push car into clear viewport half opposite editorial HUD copy on tall phone screens
+      const upperTextZones =
+        bandEnvelope(p, 0.245, 0.265, 0.680, 0.705) +
+        bandEnvelope(p, 0.745, 0.765, 0.945, 0.968);
+      const lowerHeroZone = bandEnvelope(p, 0.115, 0.140, 0.220, 0.248);
+      splineTargetRef.current.y += (upperTextZones * 0.36 - lowerHeroZone * 0.22) * narrow;
+      splinePosRef.current.y += upperTextZones * 0.14 * narrow;
     }
 
     const isMobile = size.width < 768;
@@ -239,8 +248,9 @@ export default function CameraController() {
     lookTargetRef.current.y = THREE.MathUtils.damp(lookTargetRef.current.y, desiredTargetY, 9.0, dt);
     lookTargetRef.current.z = THREE.MathUtils.damp(lookTargetRef.current.z, desiredTargetZ, 9.0, dt);
 
-    if (Math.abs(camera.fov - baseFov) > 0.02) {
-      camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 5.5, dt);
+    const finalFov = aspect < 1.0 ? Math.min(54, baseFov + 11.5 * narrow) : baseFov;
+    if (Math.abs(camera.fov - finalFov) > 0.02) {
+      camera.fov = THREE.MathUtils.damp(camera.fov, finalFov, 5.5, dt);
       camera.updateProjectionMatrix();
     }
 

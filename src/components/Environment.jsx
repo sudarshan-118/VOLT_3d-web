@@ -185,7 +185,8 @@ function ParticleController() {
 }
 
 export default function Environment() {
-  const { scene } = useThree();
+  const { scene, size } = useThree();
+  const isMobile = size.width <= 768;
   const bgRef = useRef();
   const fogRef = useRef();
   const floorMatRef = useRef();
@@ -241,7 +242,9 @@ export default function Environment() {
 
     if (floorMatRef.current) {
       const floorFade = studioStage * (1 - blackout * 0.85) * (1 - silence * 0.88);
-      floorMatRef.current.roughness = THREE.MathUtils.lerp(0.78, 0.52, rev);
+      floorMatRef.current.roughness = isMobile
+        ? THREE.MathUtils.lerp(0.36, 0.24, rev)
+        : THREE.MathUtils.lerp(0.78, 0.52, rev);
       floorMatRef.current.color.copy(floorColorObj).multiplyScalar(floorFade);
     }
   });
@@ -299,7 +302,7 @@ export default function Environment() {
       </mesh>
 
       {/* Large-area studio softbox Lightformers wrapping long sculptural metal highlights */}
-      <DreiEnvironment resolution={256} frames={1}>
+      <DreiEnvironment resolution={isMobile ? 128 : 256} frames={1}>
         <color attach="background" args={['#08101c']} />
 
         {/* Overhead primary softbox blade */}
@@ -387,23 +390,33 @@ export default function Environment() {
         />
       </DreiEnvironment>
 
-      {/* Reflective dark cool studio slate & wet Manhattan avenue floor */}
+      {/* Reflective dark cool studio slate & wet Manhattan avenue floor (single-pass on mobile GPUs) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <circleGeometry args={[260, 72]} />
-        <MeshReflectorMaterial
-          ref={floorMatRef}
-          blur={[360, 120]}
-          resolution={256}
-          mixBlur={1}
-          mixStrength={26}
-          roughness={0.78}
-          depthScale={1.05}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.35}
-          color="#0f1724"
-          metalness={0.56}
-          mirror={0.42}
-        />
+        <circleGeometry args={[260, isMobile ? 48 : 72]} />
+        {isMobile ? (
+          <meshStandardMaterial
+            ref={floorMatRef}
+            color="#0f1724"
+            metalness={0.82}
+            roughness={0.34}
+            envMapIntensity={1.45}
+          />
+        ) : (
+          <MeshReflectorMaterial
+            ref={floorMatRef}
+            blur={[360, 120]}
+            resolution={256}
+            mixBlur={1}
+            mixStrength={26}
+            roughness={0.78}
+            depthScale={1.05}
+            minDepthThreshold={0.4}
+            maxDepthThreshold={1.35}
+            color="#0f1724"
+            metalness={0.56}
+            mirror={0.42}
+          />
+        )}
       </mesh>
 
       <ParticleController />

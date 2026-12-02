@@ -32,7 +32,19 @@ export default function App() {
       rootRef.current.style.setProperty('--my', `${yPct}%`);
     };
 
-    const handleResize = () => ScrollTrigger.refresh();
+    let lastW = window.innerWidth;
+    let lastH = window.innerHeight;
+    const handleResize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // Ignore mobile URL bar height jitter so scrolling doesn't recreate WebGL FBOs
+      if (w <= 768 && w === lastW && Math.abs(h - lastH) < 160) {
+        return;
+      }
+      lastW = w;
+      lastH = h;
+      ScrollTrigger.refresh();
+    };
     window.addEventListener('resize', handleResize);
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 

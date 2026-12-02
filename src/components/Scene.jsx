@@ -10,10 +10,15 @@ import CalloutAnchors from './CalloutAnchors';
 import CameraController from './CameraController';
 import { scrollState, stepScrollDamping } from '../state/scrollState';
 
+const isMobileDevice =
+  typeof window !== 'undefined' &&
+  (window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+
 function ScrollDampingDriver() {
-  const { gl, scene, camera } = useThree();
+  const { gl, scene, camera, size } = useThree();
   const compiledRef = useRef(false);
   const curtainDismissedRef = useRef(false);
+  const isPhone = isMobileDevice || size.width <= 768;
 
   useEffect(() => {
     window.__VOLT_DIAG = () => ({
@@ -24,7 +29,20 @@ function ScrollDampingDriver() {
       warmupActive: scrollState.warmupActive,
     });
 
-    if (!compiledRef.current) {
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      document.getElementById('volt-warmup-curtain')?.classList.add('is-ready');
+    };
+    gl.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+
+    // Guarantee warm-up curtain dismisses safely even on slow mobile GPUs
+    const failsafeTimer = setTimeout(() => {
+      scrollState.warmupActive = false;
+      curtainDismissedRef.current = true;
+      document.getElementById('volt-warmup-curtain')?.classList.add('is-ready');
+    }, isPhone ? 900 : 2500);
+
+    if (!compiledRef.current && !isPhone) {
       compiledRef.current = true;
       try {
         gl.compile(scene, camera);
@@ -33,9 +51,11 @@ function ScrollDampingDriver() {
       }
     }
     return () => {
+      clearTimeout(failsafeTimer);
+      gl.domElement.removeEventListener('webglcontextlost', handleContextLost);
       delete window.__VOLT_DIAG;
     };
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, isPhone]);
 
   useFrame((_, delta) => {
     stepScrollDamping(delta);
@@ -53,7 +73,7 @@ export default function Scene() {
     <div className="canvas-wrapper">
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={isMobileDevice ? [1, 1.5] : [1, 2]}
         camera={{
           position: [0.0, 1.35, 7.4],
           fov: 34,
@@ -62,7 +82,7 @@ export default function Scene() {
         }}
         gl={{
           antialias: true,
-          powerPreference: 'high-performance',
+          powerPreference: isMobileDevice ? 'default' : 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.12,
         }}
